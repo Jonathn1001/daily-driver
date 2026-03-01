@@ -1,6 +1,4 @@
-
-
-import { useState } from 'react';
+import { useState } from "react";
 
 interface CommentFormProps {
   onSubmit: (content: string) => void;
@@ -14,7 +12,7 @@ export default function CommentForm({
   onSubmit,
   onCancel,
   submitLabel,
-  initialText = '',
+  initialText = "",
   placeholder,
 }: CommentFormProps) {
   const [content, setContent] = useState(initialText);
@@ -24,14 +22,14 @@ export default function CommentForm({
     e.preventDefault();
     if (!isSubmitDisabled) {
       onSubmit(content);
-      setContent('');
+      setContent("");
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex items-start gap-3 mt-2">
       <img
-        src="https://i.pravatar.cc/150?u=currentuser" 
+        src="https://i.pravatar.cc/150?u=currentuser"
         alt="Your avatar"
         className="w-9 h-9 rounded-full"
       />
