@@ -24,7 +24,7 @@ export class CategoryService implements OnModuleInit {
     await this.seed();
   }
 
-  async seed(): Promise<void> {
+  private async seed(): Promise<void> {
     const existing = await this.categoryRepository.find();
     if (existing.length > 0) return;
     const entities = DEFAULT_CATEGORIES.map((d) =>

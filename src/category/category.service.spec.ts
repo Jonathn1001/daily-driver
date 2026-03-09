@@ -5,7 +5,6 @@ import { Category } from './entities/category.entity';
 
 const mockRepo = {
   find: jest.fn(),
-  findOneBy: jest.fn(),
   save: jest.fn(),
   create: jest.fn(),
 };
@@ -34,7 +33,7 @@ describe('CategoryService', () => {
 
   it('seed skips if categories already exist', async () => {
     mockRepo.find.mockResolvedValue([{ id: 1 }]);
-    await service.seed();
+    await (service as any).seed();
     expect(mockRepo.save).not.toHaveBeenCalled();
   });
 
@@ -42,7 +41,13 @@ describe('CategoryService', () => {
     mockRepo.find.mockResolvedValue([]);
     mockRepo.create.mockImplementation((d) => d);
     mockRepo.save.mockResolvedValue([]);
-    await service.seed();
+    await (service as any).seed();
     expect(mockRepo.save).toHaveBeenCalledTimes(1);
+    expect(mockRepo.save).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Monitor', slug: 'monitor' }),
+        expect.objectContaining({ name: 'Keyboard', slug: 'keyboard' }),
+      ]),
+    );
   });
 });
