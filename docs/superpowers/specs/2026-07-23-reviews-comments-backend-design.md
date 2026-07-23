@@ -20,6 +20,12 @@ persisted in PostgreSQL and gated by the existing JWT auth.
 - Reuse the existing `ResponseInterceptor` envelope (`{ statusCode, status, message, data }`)
   and `HttpExceptionFilter`.
 
+> **Supersedes** the Product/Review model in `docs/plans/2026-03-09-feed-filter-sort.md`.
+> That plan normalized a `Product` entity and filtered category via a `product.category`
+> join; this spec denormalizes (category FK directly on the review). Treat the feed plan
+> as historical for the data model — its FE feed pieces (`useFeed`, `FeedControls`) are
+> still reused, adjusted for the denormalized `ApiReview` shape.
+
 ## Data model
 
 ### `reviews`
@@ -55,7 +61,12 @@ persisted in PostgreSQL and gated by the existing JWT auth.
 
 **Threading rule:** replies attach to root comments only. If a `parentId` points at a
 comment that itself has a parent, the service re-parents to the root (keeps the mock's
-single-level model; UI already renders one level).
+single-level model; UI already renders one level). If a `parentId` resolves to a comment
+belonging to a **different review**, reject with **400 BadRequest**.
+
+**Schema creation:** the `reviews` and `comments` tables are created by TypeORM
+`DB_SYNCHRONIZE=true` (dev). Production would need real migrations instead — tracked as
+tech-debt **S6** (`synchronize` is flagged unsafe for prod); out of scope here.
 
 ## API
 
@@ -67,7 +78,14 @@ Categories already exist (`GET /categories`). New endpoints:
 | GET | `/reviews/:id` | public | — | one `Review` (404 if missing) |
 | POST | `/reviews` | JWT | `CreateReviewDto` | created `Review` (author = req.user) |
 | GET | `/reviews/:id/comments` | public | — | root `Comment[]` each with `replies[]` |
-| POST | `/reviews/:id/comments` | JWT | `CreateCommentDto` | created `Comment`; `review.commentsCount++` |
+| POST | `/reviews/:id/comments` | JWT | `CreateCommentDto` | created `Comment`; bump count (see note) |
+
+**`commentsCount` bump:** use an **atomic** `reviewRepository.increment({ id }, 'commentsCount', 1)`,
+not a read-modify-write, to avoid lost updates under concurrent comments.
+
+**Authenticated user:** add a `@CurrentUser()` param decorator (reads `req.user`, populated by
+`JwtStrategy.validate`) and reuse it across the review + comment write routes. This replaces the
+ad-hoc `@Req()` + `declare module 'express'` augmentation currently in `user.controller.ts:8`.
 
 ### DTOs
 - **QueryReviewsDto:** `categoryId?` (int, `@Type`+`@IsInt`), `sort?` (`'newest'|'oldest'`, default `newest`).
@@ -85,6 +103,7 @@ Categories already exist (`GET /categories`). New endpoints:
 - `src/review/comment.service.ts` (list tree / create + count bump) — inject Comment + Review repos
 - `src/review/review.controller.ts` (reviews + nested comments routes)
 - `src/review/review.module.ts` — `TypeOrmModule.forFeature([Review, Comment, Category])`, imports `AuthModule` for the guard
+- `src/common/decorators/current-user.decorator.ts` — `@CurrentUser()` param decorator returning `req.user` (shared)
 - Register `ReviewModule` + `Review`, `Comment` in `app.module.ts` (entities array).
 
 ## Frontend
@@ -93,8 +112,12 @@ Categories already exist (`GET /categories`). New endpoints:
   interceptor reading `localStorage.getItem('accessToken')`. Migrate `AuthContext` /
   `auth-context` off ad-hoc `axios` onto this client → closes tech-debt **A4** (kills the
   duplicated `API_BASE_URL`).
-- **`src/lib/types.ts`** — `ApiCategory`, `ApiReview`, `ApiComment`. Delete `mockData.ts`
-  once nothing imports it (migrate `CommentForm`/`CommentCard`/`ReviewCard` types over).
+- **`src/lib/types.ts`** — `ApiUser` (`id: number`, `username`, `nickname`, `avatar`),
+  `ApiCategory`, `ApiReview`, `ApiComment`. Note the shape shift from mock `User`
+  (`id: string`, `.name`) to `ApiUser` (`id: number`, `.nickname`) — the real `/users/me`
+  returns the User entity. Repoint **every** `mockData` type importer before deleting the
+  file: `auth-context.ts` (imports `User`), `ReviewCard`, `CommentCard`, `CommentForm`,
+  `ReviewDetailPage`. Then delete `mockData.ts`.
 - **`src/hooks/useFeed.ts`** — fetch categories + reviews; hold `categoryId` + `sort`; refetch on change.
 - **`src/components/FeedControls.tsx`** — category pills + Newest/Oldest toggle.
 - **HomePage** — `useFeed` + `FeedControls`; loading/error/empty states.
