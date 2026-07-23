@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { User } from '../lib/mockData';
+import type { ApiUser } from '../lib/types';
 
 export interface LoginCredentials {
   username: string;
@@ -7,7 +7,7 @@ export interface LoginCredentials {
 }
 
 export interface AuthContextType {
-  user: User | null;
+  user: ApiUser | null;
   isLoggedIn: boolean;
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
