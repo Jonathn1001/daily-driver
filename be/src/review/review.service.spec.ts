@@ -7,9 +7,12 @@ import { Category } from '../category/entities/category.entity';
 
 const mockQueryBuilder = {
   leftJoinAndSelect: jest.fn().mockReturnThis(),
+  leftJoin: jest.fn().mockReturnThis(),
+  addSelect: jest.fn().mockReturnThis(),
   where: jest.fn().mockReturnThis(),
   orderBy: jest.fn().mockReturnThis(),
   getMany: jest.fn(),
+  getOne: jest.fn(),
 };
 const mockReviewRepo = {
   createQueryBuilder: jest.fn(() => mockQueryBuilder),
@@ -66,7 +69,7 @@ describe('ReviewService', () => {
   });
 
   it('findOne throws NotFound when missing', async () => {
-    mockReviewRepo.findOne.mockResolvedValue(null);
+    mockQueryBuilder.getOne.mockResolvedValue(null);
     await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
   });
 

@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -11,6 +12,7 @@ import { Type } from 'class-transformer';
 export class CreateReviewDto {
   @IsNotEmpty()
   @IsString()
+  @MaxLength(200)
   title: string;
 
   @IsNotEmpty()
@@ -25,6 +27,7 @@ export class CreateReviewDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(150)
   productName: string;
 
   @Type(() => Number)
@@ -33,13 +36,16 @@ export class CreateReviewDto {
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(20)
   purchaseDate: string;
 
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   vendor: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   price?: string;
 }

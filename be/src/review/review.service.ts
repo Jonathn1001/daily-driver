@@ -24,7 +24,8 @@ export class ReviewService {
     const { categoryId, sort = 'newest' } = query;
     const qb = this.reviewRepository
       .createQueryBuilder('review')
-      .leftJoinAndSelect('review.user', 'user')
+      .leftJoin('review.user', 'user')
+      .addSelect(['user.id', 'user.username', 'user.nickname', 'user.avatar'])
       .leftJoinAndSelect('review.category', 'category');
 
     if (categoryId) {
@@ -36,7 +37,13 @@ export class ReviewService {
   }
 
   async findOne(id: number): Promise<Review> {
-    const review = await this.reviewRepository.findOne({ where: { id } });
+    const review = await this.reviewRepository
+      .createQueryBuilder('review')
+      .leftJoin('review.user', 'user')
+      .addSelect(['user.id', 'user.username', 'user.nickname', 'user.avatar'])
+      .leftJoinAndSelect('review.category', 'category')
+      .where('review.id = :id', { id })
+      .getOne();
     if (!review) {
       throw new NotFoundException(`Review with ID "${id}" not found.`);
     }

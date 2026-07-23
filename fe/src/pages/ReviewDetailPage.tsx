@@ -46,6 +46,7 @@ export default function ReviewDetailPage() {
   const handleAddComment = async (content: string) => {
     const created = await postComment(content);
     setComments((prev) => [...prev, { ...created, replies: [] }]);
+    setReview((r) => (r ? { ...r, commentsCount: r.commentsCount + 1 } : r));
   };
 
   const handleAddReply = async (content: string, rootCommentId: number) => {
@@ -57,6 +58,7 @@ export default function ReviewDetailPage() {
           : c,
       ),
     );
+    setReview((r) => (r ? { ...r, commentsCount: r.commentsCount + 1 } : r));
   };
 
   if (loading) {

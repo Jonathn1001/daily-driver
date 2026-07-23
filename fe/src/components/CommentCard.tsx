@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ThumbsUp, Mic } from "lucide-react";
 import type { ApiComment } from "../lib/types";
+import { useAuth } from "../context/auth-context";
 import CommentForm from "./CommentForm";
 
 interface CommentCardProps {
@@ -16,6 +17,7 @@ export default function CommentCard({
   onAddReply,
   rootCommentId,
 }: CommentCardProps) {
+  const { isLoggedIn } = useAuth();
   const [isReplying, setIsReplying] = useState(false);
   const isOwner = comment.user.id === ownerId;
 
@@ -52,12 +54,14 @@ export default function CommentCard({
             <ThumbsUp size={14} /> {comment.likes}
           </button>
           {/* <<< THAY ĐỔI: Bỏ điều kiện isReply, hiển thị nút Reply cho tất cả comment */}
-          <button
-            onClick={() => setIsReplying(!isReplying)}
-            className="hover:text-white"
-          >
-            Reply
-          </button>
+          {isLoggedIn && (
+            <button
+              onClick={() => setIsReplying(!isReplying)}
+              className="hover:text-white"
+            >
+              Reply
+            </button>
+          )}
         </div>
 
         {isReplying && (

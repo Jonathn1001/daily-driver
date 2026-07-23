@@ -5,11 +5,22 @@ import { CommentService } from './comment.service';
 import { Comment } from './entities/comment.entity';
 import { Review } from './entities/review.entity';
 
+const mockCommentQb = {
+  leftJoin: jest.fn().mockReturnThis(),
+  addSelect: jest.fn().mockReturnThis(),
+  leftJoinAndSelect: jest.fn().mockReturnThis(),
+  where: jest.fn().mockReturnThis(),
+  andWhere: jest.fn().mockReturnThis(),
+  orderBy: jest.fn().mockReturnThis(),
+  addOrderBy: jest.fn().mockReturnThis(),
+  getMany: jest.fn(),
+};
 const mockCommentRepo = {
   find: jest.fn(),
   findOne: jest.fn(),
   create: jest.fn(),
   save: jest.fn(),
+  createQueryBuilder: jest.fn(() => mockCommentQb),
 };
 const mockReviewRepo = { findOneBy: jest.fn(), increment: jest.fn() };
 
@@ -74,10 +85,16 @@ describe('CommentService', () => {
   });
 
   it('findTree queries root comments of the review with replies', async () => {
-    mockCommentRepo.find.mockResolvedValue([]);
+    mockCommentQb.getMany.mockResolvedValue([]);
     await service.findTree(1);
-    const arg = mockCommentRepo.find.mock.calls[0][0];
-    expect(arg.where.review).toEqual({ id: 1 });
-    expect(arg.relations).toBeDefined();
+    expect(mockCommentQb.where).toHaveBeenCalledWith(
+      'comment.review = :reviewId',
+      {
+        reviewId: 1,
+      },
+    );
+    expect(mockCommentQb.andWhere).toHaveBeenCalledWith(
+      'comment.parent IS NULL',
+    );
   });
 });

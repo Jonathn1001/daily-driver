@@ -28,7 +28,7 @@ export class Comment {
   @JoinColumn({ name: 'review_id' })
   review: Review;
 
-  @ManyToOne(() => User, { eager: true })
+  @ManyToOne(() => User)
   @JoinColumn({ name: 'user_id' })
   user: User;
 

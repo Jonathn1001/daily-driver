@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Comment } from './entities/comment.entity';
 import { Review } from './entities/review.entity';
 import { User } from '../user/entities/user.entity';
@@ -20,11 +20,23 @@ export class CommentService {
   ) {}
 
   findTree(reviewId: number): Promise<Comment[]> {
-    return this.commentRepository.find({
-      where: { review: { id: reviewId }, parent: IsNull() },
-      relations: { replies: { user: true } },
-      order: { createdAt: 'ASC' },
-    });
+    return this.commentRepository
+      .createQueryBuilder('comment')
+      .leftJoin('comment.user', 'user')
+      .addSelect(['user.id', 'user.username', 'user.nickname', 'user.avatar'])
+      .leftJoinAndSelect('comment.replies', 'reply')
+      .leftJoin('reply.user', 'replyUser')
+      .addSelect([
+        'replyUser.id',
+        'replyUser.username',
+        'replyUser.nickname',
+        'replyUser.avatar',
+      ])
+      .where('comment.review = :reviewId', { reviewId })
+      .andWhere('comment.parent IS NULL')
+      .orderBy('comment.createdAt', 'ASC')
+      .addOrderBy('reply.createdAt', 'ASC')
+      .getMany();
   }
 
   async create(
