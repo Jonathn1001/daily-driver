@@ -10,10 +10,10 @@ import {
   Tag,
   AlertTriangle,
 } from "lucide-react";
-import type { Review } from "../lib/mockData";
+import type { ApiReview } from "../lib/types";
 
 interface ReviewCardProps {
-  review: Review;
+  review: ApiReview;
 }
 
 const StarRating = ({ rating }: { rating: number }) => (
@@ -31,6 +31,13 @@ const StarRating = ({ rating }: { rating: number }) => (
   </div>
 );
 
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+
 export default function ReviewCard({ review }: ReviewCardProps) {
   return (
     <motion.div
@@ -39,49 +46,40 @@ export default function ReviewCard({ review }: ReviewCardProps) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Vote Gutter */}
       <div className="flex flex-col items-center w-10 bg-gray-800/40 p-2 rounded-l-md">
         <button className="text-gray-400 hover:text-indigo-500">
           <ArrowBigUp size={22} />
         </button>
-        <span className="text-xs font-bold my-1 text-white">
-          {review.upvotes}
-        </span>
+        <span className="text-xs font-bold my-1 text-white">{review.upvotes}</span>
         <button className="text-gray-400 hover:text-red-500">
           <ArrowBigDown size={22} />
         </button>
       </div>
 
-      {/* Main Content */}
       <div className="flex-grow p-4">
-        {" "}
-        {/* Tăng padding lên p-4 */}
-        {/* Post Metadata */}
         <div className="flex items-center text-xs text-gray-400 mb-2">
           <img
             src={review.user.avatar}
-            alt={review.user.name}
+            alt={review.user.nickname}
             className="w-5 h-5 rounded-full mr-2"
           />
           <span className="font-bold text-white hover:underline">
-            c/{review.product.category}
+            c/{review.category.name}
           </span>
           <span className="mx-1">•</span>
           <span>
-            Đăng bởi{" "}
-            <span className="hover:underline">{review.user.username}</span>
+            Đăng bởi <span className="hover:underline">{review.user.username}</span>
           </span>
           <span className="mx-1">•</span>
-          <span>{review.createdAt}</span>
+          <span>{formatDate(review.createdAt)}</span>
         </div>
-        {/* Title and Rating */}
+
         <h2 className="text-lg font-bold text-white mb-1">{review.title}</h2>
         <StarRating rating={review.rating} />
-        {/* Purchase Info */}
+
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mt-2 border-t border-gray-800 pt-2">
           <div className="flex items-center gap-1">
-            <CalendarDays size={14} />{" "}
-            <span>Mua ngày: {review.purchaseDate}</span>
+            <CalendarDays size={14} /> <span>Mua ngày: {review.purchaseDate}</span>
           </div>
           <div className="flex items-center gap-1">
             <Store size={14} /> <span>Tại: {review.vendor}</span>
@@ -92,11 +90,11 @@ export default function ReviewCard({ review }: ReviewCardProps) {
             </div>
           )}
         </div>
-        {/* Content Preview */}
+
         <div className="mt-3">
           <p className="text-sm text-gray-300 line-clamp-3">{review.content}</p>
         </div>
-        {/* --- KHỐI THÔNG TIN HỎNG HÓC (HIỂN THỊ CÓ ĐIỀU KIỆN) --- */}
+
         {review.failureDate && review.failureDetails && (
           <div className="mt-3 p-3 rounded-md bg-red-900/30 border border-red-800/50">
             <div className="flex items-center gap-2 text-sm font-bold text-red-400 mb-2">
@@ -109,19 +107,21 @@ export default function ReviewCard({ review }: ReviewCardProps) {
             <p className="text-sm text-red-300/90">{review.failureDetails}</p>
           </div>
         )}
-        {/* Image */}
-        <div className="mt-3">
-          <img
-            src={review.product.image}
-            alt={review.product.name}
-            className="max-h-96 w-auto rounded-md"
-          />
-        </div>
-        {/* Action Bar */}
+
+        {review.imageUrl && (
+          <div className="mt-3">
+            <img
+              src={review.imageUrl}
+              alt={review.productName}
+              className="max-h-96 w-auto rounded-md"
+            />
+          </div>
+        )}
+
         <div className="flex items-center gap-4 text-sm font-semibold text-gray-400 mt-3 border-t border-gray-800 pt-2">
           <button className="flex items-center gap-1.5 p-2 -ml-2 rounded-md hover:bg-gray-700">
             <MessageSquare size={16} />
-            <span>{review.comments} Comments</span>
+            <span>{review.commentsCount} Comments</span>
           </button>
           <button className="flex items-center gap-1.5 p-2 rounded-md hover:bg-gray-700">
             <Bookmark size={16} />
