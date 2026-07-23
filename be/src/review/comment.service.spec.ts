@@ -1,0 +1,83 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { CommentService } from './comment.service';
+import { Comment } from './entities/comment.entity';
+import { Review } from './entities/review.entity';
+
+const mockCommentRepo = {
+  find: jest.fn(),
+  findOne: jest.fn(),
+  create: jest.fn(),
+  save: jest.fn(),
+};
+const mockReviewRepo = { findOneBy: jest.fn(), increment: jest.fn() };
+
+describe('CommentService', () => {
+  let service: CommentService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        CommentService,
+        { provide: getRepositoryToken(Comment), useValue: mockCommentRepo },
+        { provide: getRepositoryToken(Review), useValue: mockReviewRepo },
+      ],
+    }).compile();
+    service = module.get<CommentService>(CommentService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('create throws NotFound when the review is missing', async () => {
+    mockReviewRepo.findOneBy.mockResolvedValue(null);
+    await expect(
+      service.create(1, { content: 'hi' }, { id: 2 } as any),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('create bumps commentsCount atomically', async () => {
+    mockReviewRepo.findOneBy.mockResolvedValue({ id: 1 });
+    mockCommentRepo.create.mockImplementation((d) => d);
+    mockCommentRepo.save.mockResolvedValue({ id: 5 });
+    await service.create(1, { content: 'hi' }, { id: 2 } as any);
+    expect(mockReviewRepo.increment).toHaveBeenCalledWith(
+      { id: 1 },
+      'commentsCount',
+      1,
+    );
+  });
+
+  it('create re-parents a reply-to-a-reply onto the root comment', async () => {
+    mockReviewRepo.findOneBy.mockResolvedValue({ id: 1 });
+    const root = { id: 10, parent: null };
+    const reply = { id: 11, review: { id: 1 }, parent: root };
+    mockCommentRepo.findOne.mockResolvedValue(reply);
+    mockCommentRepo.create.mockImplementation((d) => d);
+    mockCommentRepo.save.mockImplementation((d) => Promise.resolve(d));
+    await service.create(1, { content: 'x', parentId: 11 }, { id: 2 } as any);
+    expect(mockCommentRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({ parent: root }),
+    );
+  });
+
+  it('create rejects a parentId from a different review', async () => {
+    mockReviewRepo.findOneBy.mockResolvedValue({ id: 1 });
+    mockCommentRepo.findOne.mockResolvedValue({
+      id: 9,
+      review: { id: 2 },
+      parent: null,
+    });
+    await expect(
+      service.create(1, { content: 'x', parentId: 9 }, { id: 2 } as any),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('findTree queries root comments of the review with replies', async () => {
+    mockCommentRepo.find.mockResolvedValue([]);
+    await service.findTree(1);
+    const arg = mockCommentRepo.find.mock.calls[0][0];
+    expect(arg.where.review).toEqual({ id: 1 });
+    expect(arg.relations).toBeDefined();
+  });
+});
