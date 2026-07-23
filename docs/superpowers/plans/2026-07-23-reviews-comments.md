@@ -1816,6 +1816,22 @@ with:
         ))}
 ```
 
+Finally, in the same file's `MainSidebar` **user-profile block** (the logged-in `<img ... />` + name), `user` is now `ApiUser` which has no `.name`. Change both references from `.name` to `.nickname`:
+```tsx
+            <img src={user?.avatar} alt={user?.name} className="w-9 h-9 rounded-full" />
+```
+```tsx
+              <p className="font-semibold text-sm text-white truncate">{user?.name}</p>
+```
+become:
+```tsx
+            <img src={user?.avatar} alt={user?.nickname} className="w-9 h-9 rounded-full" />
+```
+```tsx
+              <p className="font-semibold text-sm text-white truncate">{user?.nickname}</p>
+```
+(Leave `@{user?.username}` unchanged — `username` exists on `ApiUser`.)
+
 - [ ] **Step 2: Delete `mockData.ts` and confirm nothing imports it**
 
 ```bash
