@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Github, Mail, User, Lock, KeyRound } from "lucide-react";
+import { Mail, User, Lock, KeyRound } from "lucide-react";
 
 type StepOneInputs = {
   email: string;

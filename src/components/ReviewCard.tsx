@@ -32,13 +32,6 @@ const StarRating = ({ rating }: { rating: number }) => (
 );
 
 export default function ReviewCard({ review }: ReviewCardProps) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("vi-VN", {
-      style: "currency",
-      currency: "VND",
-    }).format(price);
-  };
-
   return (
     <motion.div
       className="flex bg-gray-900 border border-gray-700 rounded-md hover:border-gray-500 transition-colors cursor-pointer"

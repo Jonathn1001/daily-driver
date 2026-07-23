@@ -21,9 +21,8 @@ export default function CreateReviewPage() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const onSubmit: SubmitHandler<FormInputs> = (data) => {
+  const onSubmit: SubmitHandler<FormInputs> = (_data) => {
     setIsSubmitting(true);
-    console.log("Dữ liệu bài đánh giá mới:", data);
 
     // Giả lập cuộc gọi API để gửi dữ liệu
     setTimeout(() => {

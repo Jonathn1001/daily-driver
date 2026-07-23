@@ -9,7 +9,6 @@ import { mockReviews, mockComments, type Comment, type User } from '../lib/mockD
 import { MainSidebar, CategoryInfoSidebar } from '../components/layout/AppLayout';
 
 const postCommentAPI = (content: string, user: User): Promise<Comment> => {
-  console.log('Posting to fake API:', { content });
   return new Promise(resolve => {
     setTimeout(() => {
       const newComment: Comment = {
@@ -21,7 +20,6 @@ const postCommentAPI = (content: string, user: User): Promise<Comment> => {
         likes: 0,
         replies: [],
       };
-      console.log('Fake API responded:', newComment);
       resolve(newComment);
     }, 500);
   });
