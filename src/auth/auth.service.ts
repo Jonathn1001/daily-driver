@@ -46,8 +46,6 @@ export class AuthService {
     // Gửi email
     await this.emailService.sendUserVerification(email, otp);
 
-    console.log(`Generated OTP for ${email}: ${otp}`); // Để debug
-
     return { message: 'OTP has been sent to your email.' };
   }
 
@@ -55,18 +53,11 @@ export class AuthService {
     const { email, otp, username, password, nickname } = registerDto;
     // 0. Xác thực OTP
     const storedOtpData = otpStorage[email];
-    console.log(otp, otpStorage[email]);
     if (!storedOtpData) {
       throw new BadRequestException(
         'OTP not found or has expired. Please request a new one.',
       );
     }
-
-    console.log(
-      storedOtpData.expires,
-      Date.now(),
-      storedOtpData.expires < Date.now(),
-    );
 
     if (storedOtpData.expires < Date.now()) {
       delete otpStorage[email]; // Xóa OTP hết hạn
@@ -119,8 +110,8 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
-    this.logger.log('[User->login] ', loginDto);
     const { username, password } = loginDto;
+    this.logger.log(`[User->login] attempt for "${username}"`);
 
     // Tìm user bằng username hoặc email
     const user = await this.userRepository.findOne({
