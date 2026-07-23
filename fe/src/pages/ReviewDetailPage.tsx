@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import ReviewCard from '../components/ReviewCard';
 import CommentCard from '../components/CommentCard';
 import CommentForm from '../components/CommentForm';

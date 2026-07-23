@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { getApiErrorMessage } from "../lib/http";
 import { Mail, User, Lock, KeyRound } from "lucide-react";
 
 type StepOneInputs = {
@@ -46,10 +47,9 @@ export default function RegisterPage() {
       await axios.post(`${API_BASE_URL}/auth/send-otp`, { email: data.email });
       setEmailForStepTwo(data.email);
       setCurrentStep(2); // Chuyển sang bước 2
-    } catch (error: any) {
+    } catch (error) {
       setApiError(
-        error.response?.data?.message ||
-          "Failed to send OTP. Please try again.",
+        getApiErrorMessage(error, "Failed to send OTP. Please try again."),
       );
     } finally {
       setIsLoading(false);
@@ -69,10 +69,12 @@ export default function RegisterPage() {
       await axios.post(`${API_BASE_URL}/auth/register`, registrationData);
       alert("Registration successful! Please log in.");
       navigate("/login");
-    } catch (error: any) {
+    } catch (error) {
       setApiError(
-        error.response?.data?.message ||
+        getApiErrorMessage(
+          error,
           "Registration failed. Please check your details.",
+        ),
       );
     } finally {
       setIsLoading(false);

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { Github, Lock, User as UserIcon } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
+import { getApiErrorMessage } from '../lib/http';
 
 type LoginFormData = {
   username: string;
@@ -28,9 +29,9 @@ export default function LoginPage() {
       // Hàm login từ context giờ đây sẽ xử lý cuộc gọi API
       await login(data);
       // Nếu thành công, AuthContext sẽ tự động điều hướng
-    } catch (error: any) {
+    } catch (error) {
       // Nếu thất bại, hàm login trong context sẽ throw lỗi và chúng ta bắt nó ở đây
-      setApiError(error.response?.data?.message || 'Invalid credentials. Please try again.');
+      setApiError(getApiErrorMessage(error, 'Invalid credentials. Please try again.'));
       setIsLoading(false);
     }
   };

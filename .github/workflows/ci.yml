@@ -32,6 +32,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Lint
+        run: npm run lint
+
       - name: Build
         run: npm run build
 
@@ -55,6 +58,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       # `tsc -b && vite build` — the type-check step here is what catches
       # unused-import / dead-code breaks that `npm run dev` silently hides.

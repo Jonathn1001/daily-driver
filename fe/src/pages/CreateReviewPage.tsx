@@ -21,7 +21,7 @@ export default function CreateReviewPage() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const onSubmit: SubmitHandler<FormInputs> = (_data) => {
+  const onSubmit: SubmitHandler<FormInputs> = () => {
     setIsSubmitting(true);
 
     // Giả lập cuộc gọi API để gửi dữ liệu

@@ -13,10 +13,10 @@ declare module 'express' {
 
 @Controller('users')
 export class UserController {
-  constructor(private readonly userService: UserService) { }
+  constructor(private readonly userService: UserService) {}
 
   @Get('me')
-  @UseGuards(JwtAuthGuard) 
+  @UseGuards(JwtAuthGuard)
   getProfile(@Req() req: Request): User {
     const user = req.user as User;
     return user;

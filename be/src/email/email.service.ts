@@ -27,7 +27,7 @@ export class EmailService {
     } catch (error) {
       this.logger.error(
         `Failed to send verification email to ${email}`,
-        error.stack,
+        error instanceof Error ? error.stack : undefined,
       );
       throw new InternalServerErrorException(
         'Could not send verification email. Please try again later.',
