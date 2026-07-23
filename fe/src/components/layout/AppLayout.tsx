@@ -1,6 +1,6 @@
 
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/auth-context';
 import { Home, Compass, Tv, Keyboard, Mouse, Headphones, LogOut } from 'lucide-react';
 
 export const MainSidebar = () => {

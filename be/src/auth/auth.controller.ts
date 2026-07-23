@@ -7,8 +7,6 @@ import {
   Post,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { InjectRepository } from '@nestjs/typeorm';
-import { User } from 'src/user/entities/user.entity';
 import { RegisterDto } from './dto/register.dto.';
 import { RegisterUserVo } from './vo/register-user.vo';
 import { SendOtpDto } from './dto/send-otp.dto';

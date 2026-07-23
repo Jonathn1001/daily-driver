@@ -50,7 +50,7 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto): Promise<RegisterUserVo> {
-    const { email, otp, username, password, nickname } = registerDto;
+    const { email, otp } = registerDto;
     // 0. Xác thực OTP
     const storedOtpData = otpStorage[email];
     if (!storedOtpData) {
@@ -101,7 +101,7 @@ export class AuthService {
       userVo.createdAt = savedUser.createdAt;
 
       return userVo;
-    } catch (error) {
+    } catch {
       // Handler Error
       throw new InternalServerErrorException(
         'An error occurred while creating the user.',
