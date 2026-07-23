@@ -16,7 +16,7 @@ export class EmailService {
     try {
       await this.mailerService.sendMail({
         to: email,
-        subject: 'Mã xác thực đăng ký tài khoản TRYBUY',
+        subject: 'Mã xác thực đăng ký tài khoản DailyDriver',
         template: './verification', // no need .pub
         context: {
           otp,

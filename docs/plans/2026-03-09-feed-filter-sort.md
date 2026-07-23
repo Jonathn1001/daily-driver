@@ -13,14 +13,14 @@
 ## Task 1: Category entity + module + seed
 
 **Files:**
-- Create: `trybuy-be/src/category/entities/category.entity.ts`
-- Create: `trybuy-be/src/category/category.service.ts`
-- Create: `trybuy-be/src/category/category.controller.ts`
-- Create: `trybuy-be/src/category/category.module.ts`
+- Create: `be/src/category/entities/category.entity.ts`
+- Create: `be/src/category/category.service.ts`
+- Create: `be/src/category/category.controller.ts`
+- Create: `be/src/category/category.module.ts`
 
 **Step 1: Write the failing test**
 
-Create `trybuy-be/src/category/category.service.spec.ts`:
+Create `be/src/category/category.service.spec.ts`:
 
 ```typescript
 import { Test, TestingModule } from '@nestjs/testing';
@@ -76,13 +76,13 @@ describe('CategoryService', () => {
 **Step 2: Run test to verify it fails**
 
 ```bash
-cd trybuy-be && npx jest category.service.spec.ts --no-coverage
+cd be && npx jest category.service.spec.ts --no-coverage
 ```
 Expected: FAIL — `CategoryService` not found.
 
 **Step 3: Create Category entity**
 
-`trybuy-be/src/category/entities/category.entity.ts`:
+`be/src/category/entities/category.entity.ts`:
 ```typescript
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Product } from '../../product/entities/product.entity';
@@ -105,7 +105,7 @@ export class Category {
 
 **Step 4: Create CategoryService**
 
-`trybuy-be/src/category/category.service.ts`:
+`be/src/category/category.service.ts`:
 ```typescript
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -150,7 +150,7 @@ export class CategoryService implements OnModuleInit {
 
 **Step 5: Create CategoryController**
 
-`trybuy-be/src/category/category.controller.ts`:
+`be/src/category/category.controller.ts`:
 ```typescript
 import { Controller, Get } from '@nestjs/common';
 import { CategoryService } from './category.service';
@@ -168,7 +168,7 @@ export class CategoryController {
 
 **Step 6: Create CategoryModule**
 
-`trybuy-be/src/category/category.module.ts`:
+`be/src/category/category.module.ts`:
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -188,14 +188,14 @@ export class CategoryModule {}
 **Step 7: Run tests to verify they pass**
 
 ```bash
-cd trybuy-be && npx jest category.service.spec.ts --no-coverage
+cd be && npx jest category.service.spec.ts --no-coverage
 ```
 Expected: PASS (3 tests).
 
 **Step 8: Commit**
 
 ```bash
-git add trybuy-be/src/category/
+git add be/src/category/
 git commit -m "feat(be): add CategoryModule with seed"
 ```
 
@@ -204,13 +204,13 @@ git commit -m "feat(be): add CategoryModule with seed"
 ## Task 2: Product entity
 
 **Files:**
-- Create: `trybuy-be/src/product/entities/product.entity.ts`
+- Create: `be/src/product/entities/product.entity.ts`
 
 > No module or service yet — Product is owned/created alongside Reviews. The entity is needed now so Review can reference it and TypeORM can sync the schema.
 
 **Step 1: Create Product entity**
 
-`trybuy-be/src/product/entities/product.entity.ts`:
+`be/src/product/entities/product.entity.ts`:
 ```typescript
 import {
   Column,
@@ -244,7 +244,7 @@ export class Product {
 **Step 2: Commit**
 
 ```bash
-git add trybuy-be/src/product/
+git add be/src/product/
 git commit -m "feat(be): add Product entity"
 ```
 
@@ -253,16 +253,16 @@ git commit -m "feat(be): add Product entity"
 ## Task 3: Review entity + module
 
 **Files:**
-- Create: `trybuy-be/src/review/entities/review.entity.ts`
-- Create: `trybuy-be/src/review/dto/query-reviews.dto.ts`
-- Create: `trybuy-be/src/review/review.service.ts`
-- Create: `trybuy-be/src/review/review.service.spec.ts`
-- Create: `trybuy-be/src/review/review.controller.ts`
-- Create: `trybuy-be/src/review/review.module.ts`
+- Create: `be/src/review/entities/review.entity.ts`
+- Create: `be/src/review/dto/query-reviews.dto.ts`
+- Create: `be/src/review/review.service.ts`
+- Create: `be/src/review/review.service.spec.ts`
+- Create: `be/src/review/review.controller.ts`
+- Create: `be/src/review/review.module.ts`
 
 **Step 1: Create Review entity**
 
-`trybuy-be/src/review/entities/review.entity.ts`:
+`be/src/review/entities/review.entity.ts`:
 ```typescript
 import {
   Column,
@@ -329,7 +329,7 @@ export class Review {
 
 **Step 2: Create QueryReviewsDto**
 
-`trybuy-be/src/review/dto/query-reviews.dto.ts`:
+`be/src/review/dto/query-reviews.dto.ts`:
 ```typescript
 import { IsIn, IsInt, IsOptional } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -348,7 +348,7 @@ export class QueryReviewsDto {
 
 **Step 3: Write the failing test**
 
-`trybuy-be/src/review/review.service.spec.ts`:
+`be/src/review/review.service.spec.ts`:
 ```typescript
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReviewService } from './review.service';
@@ -410,13 +410,13 @@ describe('ReviewService', () => {
 **Step 4: Run test to verify it fails**
 
 ```bash
-cd trybuy-be && npx jest review.service.spec.ts --no-coverage
+cd be && npx jest review.service.spec.ts --no-coverage
 ```
 Expected: FAIL — `ReviewService` not found.
 
 **Step 5: Create ReviewService**
 
-`trybuy-be/src/review/review.service.ts`:
+`be/src/review/review.service.ts`:
 ```typescript
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -452,13 +452,13 @@ export class ReviewService {
 **Step 6: Run tests to verify they pass**
 
 ```bash
-cd trybuy-be && npx jest review.service.spec.ts --no-coverage
+cd be && npx jest review.service.spec.ts --no-coverage
 ```
 Expected: PASS (3 tests).
 
 **Step 7: Create ReviewController**
 
-`trybuy-be/src/review/review.controller.ts`:
+`be/src/review/review.controller.ts`:
 ```typescript
 import { Controller, Get, Query } from '@nestjs/common';
 import { ReviewService } from './review.service';
@@ -477,7 +477,7 @@ export class ReviewController {
 
 **Step 8: Create ReviewModule**
 
-`trybuy-be/src/review/review.module.ts`:
+`be/src/review/review.module.ts`:
 ```typescript
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -497,7 +497,7 @@ export class ReviewModule {}
 **Step 9: Commit**
 
 ```bash
-git add trybuy-be/src/review/
+git add be/src/review/
 git commit -m "feat(be): add ReviewModule with filter/sort endpoint"
 ```
 
@@ -506,7 +506,7 @@ git commit -m "feat(be): add ReviewModule with filter/sort endpoint"
 ## Task 4: Register new modules in AppModule
 
 **Files:**
-- Modify: `trybuy-be/src/app.module.ts`
+- Modify: `be/src/app.module.ts`
 
 **Step 1: Update app.module.ts**
 
@@ -533,7 +533,7 @@ ReviewModule,
 **Step 2: Verify the backend starts**
 
 ```bash
-cd trybuy-be && npm run start:dev
+cd be && npm run start:dev
 ```
 Expected: server starts on port 3000 with no errors. On first run, `categories` table is seeded with 7 rows.
 
@@ -550,7 +550,7 @@ curl "http://localhost:3000/reviews?sort=newest"
 **Step 4: Commit**
 
 ```bash
-git add trybuy-be/src/app.module.ts
+git add be/src/app.module.ts
 git commit -m "feat(be): register CategoryModule and ReviewModule in AppModule"
 ```
 
@@ -559,12 +559,12 @@ git commit -m "feat(be): register CategoryModule and ReviewModule in AppModule"
 ## Task 5: Frontend API client + types
 
 **Files:**
-- Create: `trybuy-fe/src/lib/api.ts`
-- Create: `trybuy-fe/src/lib/types.ts`
+- Create: `fe/src/lib/api.ts`
+- Create: `fe/src/lib/types.ts`
 
 **Step 1: Create Axios instance**
 
-`trybuy-fe/src/lib/api.ts`:
+`fe/src/lib/api.ts`:
 ```typescript
 import axios from 'axios';
 
@@ -585,7 +585,7 @@ export default api;
 
 **Step 2: Create API types**
 
-`trybuy-fe/src/lib/types.ts`:
+`fe/src/lib/types.ts`:
 ```typescript
 export interface ApiCategory {
   id: number;
@@ -627,7 +627,7 @@ export interface ApiReview {
 **Step 3: Commit**
 
 ```bash
-git add trybuy-fe/src/lib/api.ts trybuy-fe/src/lib/types.ts
+git add fe/src/lib/api.ts fe/src/lib/types.ts
 git commit -m "feat(fe): add Axios API client and API types"
 ```
 
@@ -636,11 +636,11 @@ git commit -m "feat(fe): add Axios API client and API types"
 ## Task 6: useFeed hook
 
 **Files:**
-- Create: `trybuy-fe/src/hooks/useFeed.ts`
+- Create: `fe/src/hooks/useFeed.ts`
 
 **Step 1: Create the hook**
 
-`trybuy-fe/src/hooks/useFeed.ts`:
+`fe/src/hooks/useFeed.ts`:
 ```typescript
 import { useState, useEffect } from 'react';
 import api from '../lib/api';
@@ -681,7 +681,7 @@ export function useFeed() {
 **Step 2: Commit**
 
 ```bash
-git add trybuy-fe/src/hooks/
+git add fe/src/hooks/
 git commit -m "feat(fe): add useFeed hook"
 ```
 
@@ -690,11 +690,11 @@ git commit -m "feat(fe): add useFeed hook"
 ## Task 7: FeedControls component
 
 **Files:**
-- Create: `trybuy-fe/src/components/FeedControls.tsx`
+- Create: `fe/src/components/FeedControls.tsx`
 
 **Step 1: Create FeedControls**
 
-`trybuy-fe/src/components/FeedControls.tsx`:
+`fe/src/components/FeedControls.tsx`:
 ```tsx
 import type { ApiCategory } from '../lib/types';
 
@@ -774,7 +774,7 @@ export default function FeedControls({
 **Step 2: Commit**
 
 ```bash
-git add trybuy-fe/src/components/FeedControls.tsx
+git add fe/src/components/FeedControls.tsx
 git commit -m "feat(fe): add FeedControls component"
 ```
 
@@ -783,7 +783,7 @@ git commit -m "feat(fe): add FeedControls component"
 ## Task 8: Update ReviewCard to use ApiReview
 
 **Files:**
-- Modify: `trybuy-fe/src/components/ReviewCard.tsx`
+- Modify: `fe/src/components/ReviewCard.tsx`
 
 The current `ReviewCard` uses the `Review` type from `mockData.ts`. We need to switch it to `ApiReview`.
 
@@ -795,7 +795,7 @@ Key field differences:
 
 **Step 1: Update the import and prop type in ReviewCard.tsx**
 
-Change the top of `trybuy-fe/src/components/ReviewCard.tsx`:
+Change the top of `fe/src/components/ReviewCard.tsx`:
 
 Replace:
 ```tsx
@@ -838,14 +838,14 @@ const formatDate = (iso: string) =>
 **Step 4: Verify the frontend compiles**
 
 ```bash
-cd trybuy-fe && npm run build
+cd fe && npm run build
 ```
 Expected: no TypeScript errors.
 
 **Step 5: Commit**
 
 ```bash
-git add trybuy-fe/src/components/ReviewCard.tsx
+git add fe/src/components/ReviewCard.tsx
 git commit -m "feat(fe): update ReviewCard to use ApiReview type"
 ```
 
@@ -854,11 +854,11 @@ git commit -m "feat(fe): update ReviewCard to use ApiReview type"
 ## Task 9: Update HomePage to use real data
 
 **Files:**
-- Modify: `trybuy-fe/src/pages/HomePage.tsx`
+- Modify: `fe/src/pages/HomePage.tsx`
 
 **Step 1: Rewrite HomePage**
 
-Replace the entire content of `trybuy-fe/src/pages/HomePage.tsx`:
+Replace the entire content of `fe/src/pages/HomePage.tsx`:
 
 ```tsx
 import { Link } from 'react-router-dom';
@@ -918,14 +918,14 @@ export default function HomePage() {
 **Step 2: Verify the frontend builds**
 
 ```bash
-cd trybuy-fe && npm run build
+cd fe && npm run build
 ```
 Expected: no errors.
 
 **Step 3: Commit**
 
 ```bash
-git add trybuy-fe/src/pages/HomePage.tsx
+git add fe/src/pages/HomePage.tsx
 git commit -m "feat(fe): wire HomePage to real API via useFeed hook"
 ```
 
@@ -934,7 +934,7 @@ git commit -m "feat(fe): wire HomePage to real API via useFeed hook"
 ## Task 10: Update AppLayout sidebar to fetch categories from API
 
 **Files:**
-- Modify: `trybuy-fe/src/components/layout/AppLayout.tsx`
+- Modify: `fe/src/components/layout/AppLayout.tsx`
 
 The `MainSidebar` currently has hardcoded categories. Replace with API-fetched categories.
 
@@ -987,7 +987,7 @@ Remove the unused `Tv`, `Keyboard`, `Mouse`, `Headphones` imports from lucide-re
 **Step 2: Verify the frontend builds**
 
 ```bash
-cd trybuy-fe && npm run build
+cd fe && npm run build
 ```
 Expected: no TypeScript errors.
 
@@ -995,10 +995,10 @@ Expected: no TypeScript errors.
 
 ```bash
 # Terminal 1
-cd trybuy-be && npm run start:dev
+cd be && npm run start:dev
 
 # Terminal 2
-cd trybuy-fe && npm run dev
+cd fe && npm run dev
 ```
 
 1. Open `http://localhost:5173`
@@ -1009,7 +1009,7 @@ cd trybuy-fe && npm run dev
 **Step 4: Commit**
 
 ```bash
-git add trybuy-fe/src/components/layout/AppLayout.tsx
+git add fe/src/components/layout/AppLayout.tsx
 git commit -m "feat(fe): fetch sidebar categories from API"
 ```
 

@@ -39,7 +39,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold">ReviewDev</h1>
+          <h1 className="text-3xl font-bold">DailyDriver</h1>
           <p className="text-gray-400">Đăng nhập để chia sẻ và khám phá</p>
         </div>
         <div className="bg-gray-800 p-8 rounded-lg shadow-lg">

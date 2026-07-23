@@ -83,7 +83,7 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold">TRYBUY</h1>
+          <h1 className="text-3xl font-bold">DailyDriver</h1>
           <p className="text-gray-400">
             {currentStep === 1
               ? "Bước 1: Xác thực Email của bạn"

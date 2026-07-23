@@ -1,7 +1,7 @@
-<h1 align="center">🖥️ TRYBUY — Frontend</h1>
+<h1 align="center">🖥️ DailyDriver — Frontend</h1>
 
 <p align="center">
-  <em>The React frontend for <strong>TRYBUY</strong> — a niche product review social platform built <strong>by developers, for developers</strong>.</em>
+  <em>The React frontend for <strong>DailyDriver</strong> — a niche product review social platform built <strong>by developers, for developers</strong>.</em>
 </p>
 
 <p align="center">
@@ -64,8 +64,8 @@ src/
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/trybuy.com.git
-cd trybuy.com/trybuy-fe
+git clone https://github.com/Jonathn1001/daily-driver.git
+cd daily-driver/fe
 
 # Install dependencies
 npm install
@@ -87,6 +87,4 @@ The app will be available at `http://localhost:5173` by default.
 
 ## 🔗 Related
 
-- 🔙 [Backend (NestJS)](../trybuy-be/) — API server & business logic
-- 🌐 [Live Site](https://trybuy.com/) — Visit TRYBUY
-- 💬 [Discord Community](https://youtu.be/hcz1-Srwh6k) — Join the discussion
+- 🔙 [Backend (NestJS)](../be/) — API server & business logic

@@ -1,18 +1,13 @@
-<h1 align="center">🛒 TRYBUY</h1>
+<h1 align="center">🛒 DailyDriver</h1>
 
 <p align="center">
   <em>A niche product review social platform — built <strong>by developers, for developers</strong>.</em>
 </p>
 
-<p align="center">
-  <a href="https://trybuy.com/"><img src="https://img.shields.io/badge/🌐_Visit-trybuy.com-blue?style=for-the-badge" alt="Website" /></a>
-  <a href="https://youtu.be/hcz1-Srwh6k"><img src="https://img.shields.io/badge/💬_Join-Discord-7289DA?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
-
 <hr />
 
 <p align="center">
-  Powered by <strong>NestJS</strong> (backend) and <strong>React + Vite</strong> (frontend), TRYBUY provides a trusted space to share, discover, and discuss tech products. It cuts through the noise with structured, insightful reviews verified by an expert community.
+  Powered by <strong>NestJS</strong> (backend) and <strong>React + Vite</strong> (frontend), DailyDriver provides a trusted space to share, discover, and discuss tech products. It cuts through the noise with structured, insightful reviews verified by an expert community.
 </p>
 
 <hr />
