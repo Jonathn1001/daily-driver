@@ -12,16 +12,17 @@ export default defineConfig({
     css: false,
     coverage: {
       provider: 'v8',
-      // Scoped to the units that hold logic. Pages are mostly markup; the one
-      // with a real flow (LoginPage) is covered explicitly. Raise this list as
-      // more of the UI gets tests.
+      // Every page and every unit holding logic. Presentational components
+      // under src/components are covered indirectly through the pages that
+      // render them, so they are not gated separately.
       include: [
         'src/context/**',
         'src/hooks/**',
+        'src/pages/**',
         'src/components/auth/**',
         'src/lib/**',
       ],
-      thresholds: { statements: 70, branches: 70, functions: 70, lines: 70 },
+      thresholds: { statements: 85, branches: 80, functions: 85, lines: 85 },
     },
   },
 })

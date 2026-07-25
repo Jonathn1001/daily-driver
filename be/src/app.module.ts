@@ -108,6 +108,11 @@ function buildDbSsl(
         // Applied by `npm run migration:run`, never automatically on boot.
         migrations: [__dirname + '/migrations/*{.ts,.js}'],
         subscribers: [],
+        // Ten retries is right for a server waiting on a database that is
+        // still starting; it is wrong for a test run, where an unreachable
+        // host should fail in seconds with the actual error rather than after
+        // half a minute of retries.
+        retryAttempts: Number(configService.get('DB_RETRY_ATTEMPTS') ?? 10),
       }),
     }),
     UserModule,

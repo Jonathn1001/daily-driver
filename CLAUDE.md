@@ -19,7 +19,7 @@ npm run start:dev    # Development server with watch (port 3000)
 npm run build        # Compile TypeScript
 npm run start:prod   # Run compiled output
 npm run test         # Unit tests (Jest)
-npm run test:e2e     # E2E tests (needs a reachable Postgres)
+npm run test:e2e     # E2E tests (needs a reachable Postgres — see below)
 npm run test:cov     # Coverage report + threshold gate (70% floor)
 
 npm run migration:generate -- ./src/migrations/<Name>   # diff entities vs DB
@@ -44,6 +44,25 @@ npm run test:cov     # Coverage + threshold gate (70% floor on tested dirs)
 ```bash
 git config core.hooksPath .githooks   # pre-commit: secret-log guard + staged-file lint
 ```
+
+### Running the backend E2E suite
+`test/*.e2e-spec.ts` boots the whole `AppModule`, so it needs a real database.
+Against a disposable one:
+```bash
+docker run --rm -d --name dd-e2e -e POSTGRES_PASSWORD=devpass \
+  -e POSTGRES_DB=daily_driver -p 55434:5432 postgres:17-alpine
+
+cd be
+export DB_HOST=127.0.0.1 DB_PORT=55434 DB_USER=postgres \
+       DB_PASSWORD=devpass DB_NAME=daily_driver DB_SSL=false \
+       JWT_SECRET=test-secret JWT_EXPIRES_IN=1h MAIL_HOST=localhost
+npm run migration:run && npm run test:e2e
+
+docker stop dd-e2e
+```
+`test/setup-e2e.ts` forces `DB_RETRY_ATTEMPTS=0`, so an unreachable database
+fails immediately with the driver error instead of retrying for half a minute.
+CI does not run this suite — it runs `npm test`.
 
 ## Architecture
 
@@ -130,6 +149,7 @@ hit the real API; there is no mock data.
 - **ESLint** is configured with `@typescript-eslint` for both apps. Backend also has Prettier with single quotes and trailing commas.
 - **Email templates** are Pug files in `be/src/templates/`.
 - **Frontend tests** are Vitest + Testing Library, colocated as `*.test.ts(x)`; setup in `src/test/setup.ts`. Mock `src/lib/api` rather than axios itself — Axios' overloaded types defeat `vi.mocked`, so cast the module to `{ get: Mock }`.
+- **Render pages with `renderWithProviders`** (`src/test/render.tsx`) — pages reach for `useAuth` through the shared layout, so rendering one bare throws. `MainSidebar` also fetches `/categories` itself: a page-level mock must answer that URL with an array, or the sidebar throws and unmounts the tree.
 - **TypeScript paths** — backend uses `compilerOptions.paths` (check `tsconfig.json` if adding absolute imports).
 
 ## Status & known debt
@@ -138,6 +158,6 @@ See `docs/tech-debt-2026-07-23.md` for the inventory and its progress log — ev
 item from the 2026-07-23 audit is now closed. Accepted trade-offs are recorded as
 ADRs in `docs/adr/` (currently: the JWT lives in `localStorage`).
 
-Known gaps that were never part of that audit: `test/app.e2e-spec.ts` needs a
-reachable Postgres and the configured host no longer resolves; most frontend pages
-are untested; there is no Dockerfile or deployment pipeline.
+Known gaps that were never part of that audit: there is no Dockerfile or deployment
+pipeline, and the E2E suite is not run by CI (it needs a live database — see
+"Running the backend E2E suite" above).
