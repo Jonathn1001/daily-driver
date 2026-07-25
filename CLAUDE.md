@@ -31,6 +31,8 @@ npm run dev          # Vite dev server (port 5173)
 npm run build        # Type-check + production build
 npm run preview      # Preview production build
 npm run lint         # ESLint checks
+npm test             # Vitest (jsdom + Testing Library), single run
+npm run test:watch   # Vitest in watch mode
 ```
 
 ## Architecture
@@ -114,6 +116,7 @@ hit the real API; there is no mock data.
 - **Backend TypeScript** runs full `strict` (with `strictPropertyInitialization` off, which TypeORM entity fields require). Don't reach for `any` — mocks in specs are typed via `as User` / `as CreateReviewDto` on a minimal literal.
 - **ESLint** is configured with `@typescript-eslint` for both apps. Backend also has Prettier with single quotes and trailing commas.
 - **Email templates** are Pug files in `be/src/templates/`.
+- **Frontend tests** are Vitest + Testing Library, colocated as `*.test.ts(x)`; setup in `src/test/setup.ts`. Mock `src/lib/api` rather than axios itself — Axios' overloaded types defeat `vi.mocked`, so cast the module to `{ get: Mock }`.
 - **TypeScript paths** — backend uses `compilerOptions.paths` (check `tsconfig.json` if adding absolute imports).
 
 ## Status & known debt

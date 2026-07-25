@@ -66,3 +66,6 @@ jobs:
       # unused-import / dead-code breaks that `npm run dev` silently hides.
       - name: Build
         run: npm run build
+
+      - name: Test
+        run: npm test
