@@ -1,6 +1,12 @@
-import { Module } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { toBool } from './config/env.util';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { User } from './user/entities/user.entity';
@@ -16,11 +22,36 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { PugAdapter } from '@nestjs-modules/mailer/dist/adapters/pug.adapter';
 
+/**
+ * TLS for the database connection. Off by default so a local Docker Postgres
+ * (no TLS) works untouched; when enabled the certificate is actually verified.
+ * `DB_SSL_CA` points at a CA PEM for self-signed servers — a missing file
+ * throws at bootstrap, which is the correct failure mode for a security
+ * control.
+ */
+function buildDbSsl(
+  configService: ConfigService,
+): false | { rejectUnauthorized: true; ca?: string } {
+  if (!toBool(configService.get('DB_SSL'), false)) {
+    return false;
+  }
+
+  const caPath = configService.get<string>('DB_SSL_CA');
+  return {
+    rejectUnauthorized: true,
+    ...(caPath ? { ca: readFileSync(caPath, 'utf8') } : {}),
+  };
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    // Baseline per-IP ceiling; per-route limits live on the controllers.
+    // TTLs are milliseconds in throttler v6. Storage is in-memory, so this
+    // holds for a single instance only (same constraint as the OTP store).
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     // nodemailer
     MailerModule.forRootAsync({
       imports: [ConfigModule],
@@ -57,11 +88,11 @@ import { PugAdapter } from '@nestjs-modules/mailer/dist/adapters/pug.adapter';
         username: configService.get<string>('DB_USER'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        synchronize: configService.get<boolean>('DB_SYNCHRONIZE') ?? true,
-        logging: configService.get<boolean>('DB_LOGGING') ?? false,
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        // `configService.get<boolean>` casts, it does not parse — the string
+        // 'false' is truthy. Parse instead, and default to the safe value.
+        synchronize: toBool(configService.get('DB_SYNCHRONIZE'), false),
+        logging: toBool(configService.get('DB_LOGGING'), false),
+        ssl: buildDbSsl(configService),
         entities: [User, Role, Permission, Category, Review, Comment],
         migrations: [],
         subscribers: [],
@@ -73,6 +104,14 @@ import { PugAdapter } from '@nestjs-modules/mailer/dist/adapters/pug.adapter';
     ReviewModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // Registered here rather than in `main.ts` so that an app built by
+    // `Test.createTestingModule` behaves exactly like the running server.
+    { provide: APP_PIPE, useValue: new ValidationPipe({ transform: true }) },
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}
