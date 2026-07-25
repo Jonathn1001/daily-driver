@@ -10,5 +10,18 @@ export default defineConfig({
     globals: true,
     setupFiles: './src/test/setup.ts',
     css: false,
+    coverage: {
+      provider: 'v8',
+      // Scoped to the units that hold logic. Pages are mostly markup; the one
+      // with a real flow (LoginPage) is covered explicitly. Raise this list as
+      // more of the UI gets tests.
+      include: [
+        'src/context/**',
+        'src/hooks/**',
+        'src/components/auth/**',
+        'src/lib/**',
+      ],
+      thresholds: { statements: 70, branches: 70, functions: 70, lines: 70 },
+    },
   },
 })

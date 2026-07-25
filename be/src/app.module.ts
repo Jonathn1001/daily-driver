@@ -105,7 +105,8 @@ function buildDbSsl(
         logging: toBool(configService.get('DB_LOGGING'), false),
         ssl: buildDbSsl(configService),
         entities: [User, Category, Review, Comment],
-        migrations: [],
+        // Applied by `npm run migration:run`, never automatically on boot.
+        migrations: [__dirname + '/migrations/*{.ts,.js}'],
         subscribers: [],
       }),
     }),

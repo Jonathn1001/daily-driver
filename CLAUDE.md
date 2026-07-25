@@ -19,8 +19,12 @@ npm run start:dev    # Development server with watch (port 3000)
 npm run build        # Compile TypeScript
 npm run start:prod   # Run compiled output
 npm run test         # Unit tests (Jest)
-npm run test:e2e     # E2E tests
-npm run test:cov     # Coverage report
+npm run test:e2e     # E2E tests (needs a reachable Postgres)
+npm run test:cov     # Coverage report + threshold gate (70% floor)
+
+npm run migration:generate -- ./src/migrations/<Name>   # diff entities vs DB
+npm run migration:run                                   # apply pending
+npm run migration:revert                                # roll back the last
 npm run lint         # ESLint with auto-fix
 npm run format       # Prettier formatting
 ```
@@ -33,6 +37,12 @@ npm run preview      # Preview production build
 npm run lint         # ESLint checks
 npm test             # Vitest (jsdom + Testing Library), single run
 npm run test:watch   # Vitest in watch mode
+npm run test:cov     # Coverage + threshold gate (70% floor on tested dirs)
+```
+
+### Repo setup (once per clone)
+```bash
+git config core.hooksPath .githooks   # pre-commit: secret-log guard + staged-file lint
 ```
 
 ## Architecture
@@ -71,7 +81,10 @@ at boot. Local development and CI need no Redis.
 **Auth flow:** Client POSTs to `/auth/send-otp` → OTP email sent → POSTs to `/auth/register` with OTP → JWT issued. Login via `/auth/login` returns JWT.
 
 **Database:** TypeORM with PostgreSQL. Entities: `User`, `Category`, `Review`,
-`Comment`. There is no RBAC — authorization is "logged in or not" (`JwtAuthGuard`);
+`Comment`. Schema changes go through migrations in `be/src/migrations/`, generated
+from the entities against a live database and applied with `npm run migration:run` —
+never automatically on boot. `src/data-source.ts` is the CLI's DataSource; keep its
+entity list in step with the factory in `AppModule` or generated diffs will be wrong. There is no RBAC — authorization is "logged in or not" (`JwtAuthGuard`);
 the `Role`/`Permission` scaffolding was removed in favour of adding it back with real
 requirements when moderation lands. Existing databases keep the orphaned `role`,
 `permission`, `user_roles`, `role_permissions` tables and `users.is_admin` until a
@@ -121,7 +134,10 @@ hit the real API; there is no mock data.
 
 ## Status & known debt
 
-Early-stage. See `docs/tech-debt-2026-07-23.md` for the tracked debt inventory and
-which items are closed. Still open at the top of the list: OTP + throttler storage is
-process-local (S3, Redis), RBAC is scaffolding only (A3), the frontend has no tests
-(T1), and there are no DB migrations.
+See `docs/tech-debt-2026-07-23.md` for the inventory and its progress log — every
+item from the 2026-07-23 audit is now closed. Accepted trade-offs are recorded as
+ADRs in `docs/adr/` (currently: the JWT lives in `localStorage`).
+
+Known gaps that were never part of that audit: `test/app.e2e-spec.ts` needs a
+reachable Postgres and the configured host no longer resolves; most frontend pages
+are untested; there is no Dockerfile or deployment pipeline.
