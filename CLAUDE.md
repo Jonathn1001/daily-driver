@@ -40,6 +40,17 @@ npm run test:watch   # Vitest in watch mode
 npm run test:cov     # Coverage + threshold gate (70% floor on tested dirs)
 ```
 
+### Whole stack in Docker
+```bash
+# JWT_SECRET has no default on purpose — set it in .env or inline.
+JWT_SECRET=... docker compose up -d --build
+docker compose run --rm api npm run migration:run:prod   # once, on a fresh volume
+```
+API on `:3000`, SPA on `:8080`, Postgres on `:5433`, Redis on `:6380` — the
+non-standard host ports let this run alongside another database already bound to
+5432/6379. `VITE_API_BASE_URL` is inlined by Vite at **build** time, so pointing the
+SPA at a different API means rebuilding `web`, not restarting it.
+
 ### Repo setup (once per clone)
 ```bash
 git config core.hooksPath .githooks   # pre-commit: secret-log guard + staged-file lint
@@ -158,6 +169,6 @@ See `docs/tech-debt-2026-07-23.md` for the inventory and its progress log — ev
 item from the 2026-07-23 audit is now closed. Accepted trade-offs are recorded as
 ADRs in `docs/adr/` (currently: the JWT lives in `localStorage`).
 
-Known gaps that were never part of that audit: there is no Dockerfile or deployment
-pipeline, and the E2E suite is not run by CI (it needs a live database — see
-"Running the backend E2E suite" above).
+Known gaps that were never part of that audit: there is no CD pipeline (the images
+build locally but nothing pushes or deploys them), and the E2E suite is not run by
+CI — it needs a live database (see "Running the backend E2E suite" above).

@@ -1,0 +1,79 @@
+# Local development stack. Values come from a local .env (gitignored); the
+# defaults below are development-only.
+#
+# Host ports are deliberately non-standard (5433, 6380) so this stack can run
+# alongside another Postgres or Redis already bound to the usual ports.
+#
+#   docker compose up -d --build
+#   docker compose run --rm api npm run migration:run:prod
+#
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devpass}
+      POSTGRES_DB: ${DB_NAME:-daily_driver}
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-postgres}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./be
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-devpass}
+      DB_NAME: ${DB_NAME:-daily_driver}
+      # In-container Postgres speaks plaintext; migrations, not auto-sync.
+      DB_SSL: 'false'
+      DB_SYNCHRONIZE: 'false'
+      REDIS_URL: redis://redis:6379
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      # No default: a committed fallback would become somebody's production key.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@dailydriver.test}
+    ports:
+      - '3000:3000'
+
+  web:
+    build:
+      context: ./fe
+      args:
+        # Baked into the bundle at build time — rebuild to change it.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+volumes:
+  postgres-data:

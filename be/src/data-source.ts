@@ -21,5 +21,8 @@ export default new DataSource({
   database: process.env.DB_NAME,
   ssl: toBool(process.env.DB_SSL, false) ? { rejectUnauthorized: true } : false,
   entities: [User, Category, Review, Comment],
-  migrations: ['src/migrations/*.ts'],
+  // __dirname is src/ under ts-node and dist/ in a built image, so the same
+  // DataSource serves `migration:generate` locally and `migration:run` in a
+  // container.
+  migrations: [__dirname + '/migrations/*{.ts,.js}'],
 });

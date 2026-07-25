@@ -24,6 +24,25 @@ describe('CategoryService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  it('boots without the table, so the API can start before migrations run', async () => {
+    mockRepo.find.mockRejectedValue(
+      Object.assign(new Error('relation "categories" does not exist'), {
+        code: '42P01',
+      }),
+    );
+
+    await expect(service.onModuleInit()).resolves.toBeUndefined();
+    expect(mockRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('still fails on a database error that is not a missing table', async () => {
+    mockRepo.find.mockRejectedValue(
+      Object.assign(new Error('connection reset'), { code: '08006' }),
+    );
+
+    await expect(service.onModuleInit()).rejects.toThrow('connection reset');
+  });
+
   it('findAll returns all categories', async () => {
     const cats = [{ id: 1, name: 'Monitor', slug: 'monitor' }];
     mockRepo.find.mockResolvedValue(cats);
