@@ -2,6 +2,9 @@ import { readFileSync } from 'fs';
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import type Redis from 'ioredis';
+import { RedisModule, REDIS_CLIENT } from './redis/redis.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -46,10 +49,20 @@ function buildDbSsl(
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    RedisModule,
     // Baseline per-IP ceiling; per-route limits live on the controllers.
-    // TTLs are milliseconds in throttler v6. Storage is in-memory, so this
-    // holds for a single instance only (same constraint as the OTP store).
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
+    // TTLs are milliseconds in throttler v6. Counters live in Redis when it is
+    // configured, so limits hold across replicas; otherwise in memory, which
+    // is per-process.
+    ThrottlerModule.forRootAsync({
+      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis | null) => ({
+        throttlers: [{ ttl: 60_000, limit: 60 }],
+        ...(redis
+          ? { storage: new ThrottlerStorageRedisService(redis) }
+          : undefined),
+      }),
+    }),
     // nodemailer
     MailerModule.forRootAsync({
       imports: [ConfigModule],

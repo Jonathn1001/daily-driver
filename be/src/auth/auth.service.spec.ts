@@ -12,6 +12,7 @@ import { AuthService } from './auth.service';
 import { EmailService } from '../email/email.service';
 import { User } from '../user/entities/user.entity';
 import { RegisterDto } from './dto/register.dto';
+import { InMemoryOtpStore, OTP_STORE } from './otp/otp.store';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -62,6 +63,9 @@ describe('AuthService', () => {
         { provide: getRepositoryToken(User), useValue: repository },
         { provide: EmailService, useValue: emailService },
         { provide: JwtService, useValue: jwtService },
+        // The Redis-backed store has its own spec; this exercises the service
+        // against the fallback implementation.
+        { provide: OTP_STORE, useValue: new InMemoryOtpStore() },
       ],
     }).compile();
 
