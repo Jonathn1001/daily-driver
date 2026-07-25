@@ -38,8 +38,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Coverage floors live in package.json; this is the gate that enforces them.
       - name: Test
-        run: npm test
+        run: npm run test:cov
 
   frontend:
     name: Frontend (fe)
@@ -67,5 +68,6 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Coverage floors live in vite.config.ts; this is the gate that enforces them.
       - name: Test
-        run: npm test
+        run: npm run test:cov

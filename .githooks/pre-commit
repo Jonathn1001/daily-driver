@@ -1,0 +1,57 @@
+#!/bin/sh
+# Pre-commit gate. Enable once per clone:
+#
+#   git config core.hooksPath .githooks
+#
+# Two checks, both scoped to what is actually staged:
+#   1. no secrets in log statements (the class of bug S1/S2 were)
+#   2. ESLint over staged TypeScript, per app
+#
+# Skip in an emergency with `git commit --no-verify`; CI still runs the full
+# lint, build and test suite.
+
+set -e
+
+staged() {
+  git diff --cached --name-only --diff-filter=ACMR -- "$@"
+}
+
+# --- 1. secrets in logs -----------------------------------------------------
+# Only added lines matter, so read the staged diff rather than whole files.
+secret_logs=$(
+  git diff --cached -U0 -- '*.ts' '*.tsx' |
+    grep -E '^\+' |
+    grep -vE '^\+\+\+' |
+    grep -iE '(console\.(log|info|debug|warn|error)|logger\.(log|debug|verbose|warn|error))\s*\(' |
+    grep -iE 'otp|password|passwd|secret|token|apikey|api_key|credential' ||
+    true
+)
+
+if [ -n "$secret_logs" ]; then
+  echo "pre-commit: refusing to commit a log statement that may carry a secret."
+  echo "$secret_logs" | sed 's/^/  /'
+  echo
+  echo "Log an identifier (userId, orderCode) instead of the value."
+  exit 1
+fi
+
+# --- 2. lint staged TypeScript ---------------------------------------------
+lint_app() {
+  app=$1
+  files=$(staged "$app/*.ts" "$app/*.tsx" | sed "s|^$app/||")
+  [ -z "$files" ] && return 0
+
+  echo "pre-commit: linting ${app}/"
+  # --no-warn-ignored: generated files (migrations, coverage) are in the
+  # ESLint ignore list and would otherwise warn on every commit.
+  # shellcheck disable=SC2086
+  (cd "$app" && npx --no-install eslint --fix --no-warn-ignored $files) || return 1
+
+  # Re-stage whatever --fix rewrote.
+  for f in $files; do
+    git add "$app/$f"
+  done
+}
+
+lint_app be
+lint_app fe
