@@ -1,16 +1,24 @@
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   MainSidebar,
   CategoryInfoSidebar,
 } from "../components/layout/AppLayout";
-import type { Review } from "../lib/mockData";
+import api from "../lib/api";
+import { getApiErrorMessage } from "../lib/http";
+import type { ApiCategory, ApiReview } from "../lib/types";
 
-type FormInputs = Omit<
-  Review,
-  "id" | "user" | "createdAt" | "upvotes" | "comments" | "product"
-> & { productName: string };
+type FormInputs = {
+  productName: string;
+  title: string;
+  content: string;
+  rating: number;
+  categoryId: number;
+  purchaseDate: string;
+  vendor: string;
+  price?: string;
+};
 
 export default function CreateReviewPage() {
   const {
@@ -20,18 +28,26 @@ export default function CreateReviewPage() {
   } = useForm<FormInputs>();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<ApiCategory[]>([]);
 
-  const onSubmit: SubmitHandler<FormInputs> = () => {
+  useEffect(() => {
+    api
+      .get<{ data: ApiCategory[] }>("/categories")
+      .then((r) => setCategories(r.data.data))
+      .catch(() => setApiError("Failed to load categories"));
+  }, []);
+
+  const onSubmit: SubmitHandler<FormInputs> = async (data) => {
     setIsSubmitting(true);
-
-    // Giả lập cuộc gọi API để gửi dữ liệu
-    setTimeout(() => {
-      alert(
-        "Bài đánh giá của bạn đã được gửi và đang chờ kiểm duyệt. Cảm ơn bạn!",
-      );
-      navigate("/");
+    setApiError(null);
+    try {
+      const res = await api.post<{ data: ApiReview }>("/reviews", data);
+      navigate(`/review/${res.data.data.id}`);
+    } catch (error) {
+      setApiError(getApiErrorMessage(error, "Failed to submit review."));
       setIsSubmitting(false);
-    }, 1500);
+    }
   };
 
   return (
@@ -40,36 +56,58 @@ export default function CreateReviewPage() {
         <MainSidebar />
         <main className="flex-1 max-w-2xl mx-auto p-4">
           <h1 className="text-2xl font-bold mb-6">Tạo bài đánh giá mới</h1>
+          {apiError && (
+            <div className="bg-red-900/50 border border-red-700 text-red-300 p-3 rounded-md mb-4 text-sm">
+              {apiError}
+            </div>
+          )}
           <form
             onSubmit={handleSubmit(onSubmit)}
             className="space-y-6 bg-gray-800 p-6 rounded-lg"
           >
             <div>
-              <label
-                htmlFor="productName"
-                className="block text-sm font-medium text-gray-300"
-              >
+              <label htmlFor="productName" className="block text-sm font-medium text-gray-300">
                 Tên sản phẩm *
               </label>
               <input
-                {...register("productName", {
-                  required: "Tên sản phẩm là bắt buộc",
-                })}
+                {...register("productName", { required: "Tên sản phẩm là bắt buộc" })}
                 id="productName"
                 className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
               />
               {errors.productName && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.productName.message}
-                </p>
+                <p className="text-red-500 text-xs mt-1">{errors.productName.message}</p>
               )}
             </div>
 
             <div>
-              <label
-                htmlFor="title"
-                className="block text-sm font-medium text-gray-300"
+              <label htmlFor="categoryId" className="block text-sm font-medium text-gray-300">
+                Danh mục *
+              </label>
+              <select
+                {...register("categoryId", {
+                  required: "Vui lòng chọn danh mục",
+                  valueAsNumber: true,
+                })}
+                id="categoryId"
+                defaultValue=""
+                className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
               >
+                <option value="" disabled>
+                  -- Chọn danh mục --
+                </option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              {errors.categoryId && (
+                <p className="text-red-500 text-xs mt-1">{errors.categoryId.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="title" className="block text-sm font-medium text-gray-300">
                 Tiêu đề bài viết *
               </label>
               <input
@@ -78,17 +116,12 @@ export default function CreateReviewPage() {
                 className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
               />
               {errors.title && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.title.message}
-                </p>
+                <p className="text-red-500 text-xs mt-1">{errors.title.message}</p>
               )}
             </div>
 
             <div>
-              <label
-                htmlFor="content"
-                className="block text-sm font-medium text-gray-300"
-              >
+              <label htmlFor="content" className="block text-sm font-medium text-gray-300">
                 Nội dung đánh giá *
               </label>
               <textarea
@@ -98,18 +131,13 @@ export default function CreateReviewPage() {
                 className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
               />
               {errors.content && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.content.message}
-                </p>
+                <p className="text-red-500 text-xs mt-1">{errors.content.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <label
-                  htmlFor="rating"
-                  className="block text-sm font-medium text-gray-300"
-                >
+                <label htmlFor="rating" className="block text-sm font-medium text-gray-300">
                   Đánh giá (1-5 sao) *
                 </label>
                 <input
@@ -124,37 +152,25 @@ export default function CreateReviewPage() {
                   className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
                 />
                 {errors.rating && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.rating.message}
-                  </p>
+                  <p className="text-red-500 text-xs mt-1">{errors.rating.message}</p>
                 )}
               </div>
               <div>
-                <label
-                  htmlFor="purchaseDate"
-                  className="block text-sm font-medium text-gray-300"
-                >
+                <label htmlFor="purchaseDate" className="block text-sm font-medium text-gray-300">
                   Ngày mua *
                 </label>
                 <input
                   type="date"
-                  {...register("purchaseDate", {
-                    required: "Vui lòng chọn ngày mua",
-                  })}
+                  {...register("purchaseDate", { required: "Vui lòng chọn ngày mua" })}
                   id="purchaseDate"
                   className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
                 />
                 {errors.purchaseDate && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.purchaseDate.message}
-                  </p>
+                  <p className="text-red-500 text-xs mt-1">{errors.purchaseDate.message}</p>
                 )}
               </div>
               <div>
-                <label
-                  htmlFor="vendor"
-                  className="block text-sm font-medium text-gray-300"
-                >
+                <label htmlFor="vendor" className="block text-sm font-medium text-gray-300">
                   Nơi mua *
                 </label>
                 <input
@@ -163,17 +179,12 @@ export default function CreateReviewPage() {
                   className="mt-1 block w-full bg-gray-700 border-gray-600 rounded-md shadow-sm p-2"
                 />
                 {errors.vendor && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {errors.vendor.message}
-                  </p>
+                  <p className="text-red-500 text-xs mt-1">{errors.vendor.message}</p>
                 )}
               </div>
               <div>
-                <label
-                  htmlFor="price"
-                  className="block text-sm font-medium text-gray-300"
-                >
-                  Giá (Để trống hoặc điền **** nếu muốn ẩn)
+                <label htmlFor="price" className="block text-sm font-medium text-gray-300">
+                  Giá (Để trống nếu muốn ẩn)
                 </label>
                 <input
                   {...register("price")}

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { ThumbsUp, Mic } from "lucide-react";
-import type { Comment } from "../lib/mockData";
+import type { ApiComment } from "../lib/types";
+import { useAuth } from "../context/auth-context";
 import CommentForm from "./CommentForm";
 
 interface CommentCardProps {
-  comment: Comment;
-  ownerId: string;
-  onAddReply: (content: string, rootCommentId: string) => void;
-  rootCommentId: string;
+  comment: ApiComment;
+  ownerId: number;
+  onAddReply: (content: string, rootCommentId: number) => void;
+  rootCommentId: number;
 }
 
 export default function CommentCard({
@@ -16,6 +17,7 @@ export default function CommentCard({
   onAddReply,
   rootCommentId,
 }: CommentCardProps) {
+  const { isLoggedIn } = useAuth();
   const [isReplying, setIsReplying] = useState(false);
   const isOwner = comment.user.id === ownerId;
 
@@ -28,14 +30,14 @@ export default function CommentCard({
     <div className="flex gap-3">
       <img
         src={comment.user.avatar}
-        alt={comment.user.name}
+        alt={comment.user.nickname}
         className="w-9 h-9 rounded-full mt-1"
       />
       <div className="flex-1">
         <div className="bg-gray-800 rounded-lg p-3">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-white text-sm">
-              {comment.user.name}
+              {comment.user.nickname}
             </span>
             {isOwner && (
               <span className="flex items-center gap-1 bg-blue-900/50 text-blue-400 text-xs font-bold px-2 py-0.5 rounded-full">
@@ -52,12 +54,14 @@ export default function CommentCard({
             <ThumbsUp size={14} /> {comment.likes}
           </button>
           {/* <<< THAY ĐỔI: Bỏ điều kiện isReply, hiển thị nút Reply cho tất cả comment */}
-          <button
-            onClick={() => setIsReplying(!isReplying)}
-            className="hover:text-white"
-          >
-            Reply
-          </button>
+          {isLoggedIn && (
+            <button
+              onClick={() => setIsReplying(!isReplying)}
+              className="hover:text-white"
+            >
+              Reply
+            </button>
+          )}
         </div>
 
         {isReplying && (
@@ -65,7 +69,7 @@ export default function CommentCard({
             onSubmit={handleReplySubmit}
             onCancel={() => setIsReplying(false)}
             submitLabel="Trả lời"
-            placeholder={`Trả lời ${comment.user.name}...`}
+            placeholder={`Trả lời ${comment.user.nickname}...`}
             initialText={`@${comment.user.username} `}
           />
         )}
