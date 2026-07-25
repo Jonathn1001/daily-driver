@@ -43,22 +43,44 @@ The API is organized into self-contained feature modules. Each module lives unde
 - `AuthModule` — JWT auth, OTP email verification, login/register flows
 - `UserModule` — User profiles and queries
 - `CategoryModule` — Product categories (seeded on module init)
+- `ReviewModule` — Reviews plus their comment tree (`ReviewService`, `CommentService`)
 - `EmailModule` — Nodemailer-based email delivery using Pug templates (`src/templates/`)
 
-The global `ResponseInterceptor`, `HttpExceptionFilter`, and `ValidationPipe` are
-registered in `src/main.ts` at bootstrap (not via a module).
+`ValidationPipe`, `ResponseInterceptor`, `HttpExceptionFilter` and `ThrottlerGuard`
+are registered in `AppModule` as `APP_PIPE` / `APP_INTERCEPTOR` / `APP_FILTER` /
+`APP_GUARD` providers, so a `Test.createTestingModule` app behaves like the running
+server. `main.ts` only configures CORS and listens.
 
 **Request lifecycle:**
 1. `HttpExceptionFilter` — catches unhandled exceptions globally
 2. `ResponseInterceptor` — wraps all responses in a standard envelope
-3. `ValidationPipe` — validates DTOs via `class-validator` decorators
-4. Route handler → Service → TypeORM entity/repository → PostgreSQL
+3. `ThrottlerGuard` — per-IP rate limits (60/min default; tighter on auth and writes)
+4. `ValidationPipe` — validates DTOs via `class-validator` decorators
+5. Route handler → Service → TypeORM entity/repository → PostgreSQL
+
+**Rate limits:** global 60/min. Overrides via `@Throttle` — login 5/min, send-otp 3/h,
+register 10/h, `POST /reviews` and `POST /reviews/:id/comments` 20/h. Storage is
+in-memory: single instance only.
 
 **Auth flow:** Client POSTs to `/auth/send-otp` → OTP email sent → POSTs to `/auth/register` with OTP → JWT issued. Login via `/auth/login` returns JWT.
 
-**Database:** TypeORM with PostgreSQL. Entities: `User`, `Role`, `Permission` (RBAC), `Category`. `DB_SYNCHRONIZE=true` in dev — schema auto-syncs.
+**Database:** TypeORM with PostgreSQL. Entities: `User`, `Role`, `Permission` (RBAC),
+`Category`, `Review`, `Comment`.
 
-**Config:** All secrets via `@nestjs/config` from `.env`. Key variables: `JWT_SECRET`, `DB_*`, `MAIL_*`.
+**Config:** All secrets via `@nestjs/config` from `.env`. Key variables: `JWT_SECRET`,
+`DB_*`, `MAIL_*`. Booleans are parsed with `toBool` from `src/config/env.util.ts` —
+never `configService.get<boolean>(…)`, which casts rather than parses, making the
+string `'false'` truthy.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DB_SYNCHRONIZE` | `false` | Auto-alter schema. Dev only. |
+| `DB_LOGGING` | `false` | TypeORM query logging. |
+| `DB_SSL` | `false` | Verified TLS to Postgres. **Managed Postgres (Aiven/Neon/Supabase) needs `true`.** |
+| `DB_SSL_CA` | unset | Path to a CA PEM, for self-signed servers. |
+| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated browser origin allowlist. |
+
+Frontend: `VITE_API_BASE_URL` (default `http://localhost:3000`).
 
 ### Frontend (React + Context API)
 
@@ -70,9 +92,11 @@ No Redux — authentication state lives in `AuthContext` (`src/context/`). The `
 - Reusable components in `src/components/`, layout in `src/components/layout/`, auth in `src/components/auth/`
 - `ProtectedRoute` in `src/components/auth/`
 
-**API calls:** Axios, used directly in `AuthContext` with the JWT set on `axios.defaults` after login. Backend base URL is hardcoded to `http://localhost:3000` (no shared client yet). Only auth is wired to the real API.
-
-**Mock data:** `src/lib/mockData.ts` backs the review/comment UI — creating reviews and posting comments are still stubbed, pending backend endpoints.
+**API calls:** One shared Axios instance in `src/lib/api.ts` — base URL from
+`VITE_API_BASE_URL`, request interceptor attaching the JWT from `localStorage`.
+Response types live in `src/lib/types.ts`, error-message extraction in
+`src/lib/http.ts`. Feed, review detail, comments, review creation and categories all
+hit the real API; there is no mock data.
 
 ## Key Conventions
 
@@ -84,5 +108,7 @@ No Redux — authentication state lives in `AuthContext` (`src/context/`). The `
 
 ## Status & known debt
 
-Early-stage. See `docs/tech-debt-2026-07-23.md` for the tracked debt inventory
-(security hygiene, missing Review/Comment backend, no tests, etc.).
+Early-stage. See `docs/tech-debt-2026-07-23.md` for the tracked debt inventory and
+which items are closed. Still open at the top of the list: OTP + throttler storage is
+process-local (S3, Redis), RBAC is scaffolding only (A3), the frontend has no tests
+(T1), and there are no DB migrations.

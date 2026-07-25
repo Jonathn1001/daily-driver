@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ReviewService } from './review.service';
 import { CommentService } from './comment.service';
 import { QueryReviewsDto } from './dto/query-reviews.dto';
@@ -34,7 +35,9 @@ export class ReviewController {
     return this.reviewService.findOne(id);
   }
 
+  // Anti-spam: a genuine owner does not publish 20 reviews an hour.
   @Post()
+  @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @UseGuards(JwtAuthGuard)
   create(@Body() dto: CreateReviewDto, @CurrentUser() user: User) {
     return this.reviewService.create(dto, user);
@@ -46,6 +49,7 @@ export class ReviewController {
   }
 
   @Post(':id/comments')
+  @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @UseGuards(JwtAuthGuard)
   addComment(
     @Param('id', ParseIntPipe) id: number,

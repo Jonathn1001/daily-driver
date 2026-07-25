@@ -133,13 +133,24 @@ TDD, red before green.
 | Test | Covers |
 |---|---|
 | `src/config/env.util.spec.ts` | `toBool` truthy/falsy/passthrough/fallback, `toList` split+trim+fallback |
-| `src/auth/auth.service.spec.ts` | OTP valid, expired, wrong, 5-attempt cap; duplicate register → 409; bad login → 401 |
+| `src/auth/auth.service.spec.ts` | OTP valid, expired, wrong, 5-attempt cap, single use; duplicate register → 409; inactive/bad login → 401 |
+| `src/auth/auth.controller.spec.ts` | Guard + `@Throttle` wiring: login 6th → 429, send-otp 4th → 429, register 11th → 429 |
 | `test/app.e2e-spec.ts` | envelope shape after A5 |
-| `test/throttle.e2e-spec.ts` | 6 rapid `POST /auth/login` → the 6th is 429 |
 
-`auth.service.spec.ts` mocks the `User` repository, `EmailService`, and `JwtService`;
-no database is required. The throttler e2e builds the app through
-`Test.createTestingModule` — which now mirrors production precisely because of A5.
+Every one of these runs under `npm test`, so CI covers them. They mock the `User`
+repository, `EmailService`, `JwtService` and `AuthService` — no database is required.
+The rate-limit spec builds a real Nest application over the real `AuthController` with
+`ThrottlerGuard` registered as `APP_GUARD`, so it exercises the actual decorators
+rather than a re-declaration of the limits.
+
+Both Jest configs gain `moduleNameMapper` for `^src/(.*)$`; several files import
+through the `src/` root, which `tsc` resolves but Jest previously did not — that is
+why no service outside `review/` had a spec.
+
+`test/app.e2e-spec.ts` boots the whole `AppModule` and therefore needs a reachable
+Postgres. It could not be run for this change: the host in `.env`
+(`pg-trybuy-…aivencloud.com`) no longer resolves. That is pre-existing and independent
+of this slice; CI runs `npm test`, not `test:e2e`.
 
 ## 4. New environment variables
 
@@ -154,9 +165,15 @@ env files local).
 | `DB_SSL_CA` | unset | Path to a CA PEM for self-signed servers. |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated browser origin allowlist. |
 
-Behaviour change to flag: a deployment that relied on the old implicit
-`synchronize: true` will stop auto-migrating. That is the point of S6; the schema is
-created by `DB_SYNCHRONIZE=true` on a dev box or, later, by migrations.
+Two behaviour changes to flag:
+
+1. A deployment that relied on the old implicit `synchronize: true` stops
+   auto-migrating. That is the point of S6; the schema is created by
+   `DB_SYNCHRONIZE=true` on a dev box or, later, by migrations.
+2. The old code always negotiated TLS (unverified). `DB_SSL` now defaults to off, so a
+   **managed Postgres that requires TLS — Aiven, Neon, Supabase, Render — needs
+   `DB_SSL=true` added to `.env`**, or the connection is refused. Local Docker
+   Postgres needs no change.
 
 ## 5. Out of scope
 

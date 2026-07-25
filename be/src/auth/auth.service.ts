@@ -9,19 +9,31 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/user/entities/user.entity';
 import { Repository } from 'typeorm';
-import { RegisterDto } from './dto/register.dto.';
+import { RegisterDto } from './dto/register.dto';
 import { RegisterUserVo } from './vo/register-user.vo';
 import * as bcrypt from 'bcrypt';
 import { EmailService } from 'src/email/email.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
 
-// NOTES: use Redis, next video.
-const otpStorage: Record<string, { otp: string; expires: number }> = {};
+interface OtpRecord {
+  otp: string;
+  expires: number;
+  attempts: number;
+}
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+
+  /**
+   * Process-local OTP store. Single-instance only — a second replica would not
+   * see these entries. Moves to Redis with a native TTL in the S3 slice.
+   */
+  private readonly otpStorage = new Map<string, OtpRecord>();
 
   constructor(
     @InjectRepository(User)
@@ -32,27 +44,41 @@ export class AuthService {
 
   // send otp
   async sendRegistrationOtp(email: string): Promise<{ message: string }> {
+    this.purgeExpiredOtps();
+
     const existingUser = await this.userRepository.findOneBy({ email });
     if (existingUser) {
       throw new ConflictException('Email already in use.');
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expires = Date.now() + 5 * 60 * 1000; // Hết hạn sau 5 phút
+    const expires = Date.now() + OTP_TTL_MS;
 
-    // Lưu OTP
-    otpStorage[email] = { otp, expires };
+    this.otpStorage.set(email, { otp, expires, attempts: 0 });
 
-    // Gửi email
     await this.emailService.sendUserVerification(email, otp);
 
     return { message: 'OTP has been sent to your email.' };
   }
 
+  /**
+   * Drops expired entries so the map does not grow for every address that
+   * requested an OTP and never registered. Runs on write, not on a timer —
+   * an interval would keep the process alive.
+   */
+  private purgeExpiredOtps(): void {
+    const now = Date.now();
+    for (const [key, record] of this.otpStorage) {
+      if (record.expires < now) {
+        this.otpStorage.delete(key);
+      }
+    }
+  }
+
   async register(registerDto: RegisterDto): Promise<RegisterUserVo> {
     const { email, otp } = registerDto;
-    // 0. Xác thực OTP
-    const storedOtpData = otpStorage[email];
+    // 0. Verify the OTP
+    const storedOtpData = this.otpStorage.get(email);
     if (!storedOtpData) {
       throw new BadRequestException(
         'OTP not found or has expired. Please request a new one.',
@@ -60,12 +86,22 @@ export class AuthService {
     }
 
     if (storedOtpData.expires < Date.now()) {
-      delete otpStorage[email]; // Xóa OTP hết hạn
+      this.otpStorage.delete(email);
       throw new BadRequestException(
         'OTP has expired. Please request a new one.',
       );
     }
+
     if (storedOtpData.otp !== otp) {
+      storedOtpData.attempts += 1;
+      if (storedOtpData.attempts >= OTP_MAX_ATTEMPTS) {
+        // Burn the code so a guessing run cannot continue against it.
+        this.otpStorage.delete(email);
+        throw new BadRequestException(
+          'Too many invalid attempts. Please request a new OTP.',
+        );
+      }
+      // Generic message: it must not reveal how many guesses remain.
       throw new BadRequestException('Invalid OTP.');
     }
     // 1. check this acc exist in db
@@ -92,6 +128,10 @@ export class AuthService {
       // 4. new user
       const savedUser = await this.userRepository.save(newUser);
 
+      // The OTP is single-use; it survives a failed save so the caller can
+      // retry with a different username.
+      this.otpStorage.delete(email);
+
       // 5. reponse vo
       const userVo = new RegisterUserVo();
       userVo.id = savedUser.id;
@@ -111,7 +151,6 @@ export class AuthService {
 
   async login(loginDto: LoginDto): Promise<{ accessToken: string }> {
     const { username, password } = loginDto;
-    this.logger.log(`[User->login] attempt for "${username}"`);
 
     // Tìm user bằng username hoặc email
     const user = await this.userRepository.findOne({
