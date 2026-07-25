@@ -4,12 +4,9 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  JoinTable,
-  ManyToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Role } from './role.entity';
 
 @Entity({
   name: 'users',
@@ -70,25 +67,9 @@ export class User {
   })
   isActive: boolean;
 
-  @Column({
-    name: 'is_admin',
-    default: false,
-    comment:
-      'A shortcut to identify admin users without checking roles. Should be kept in sync with the Admin role.',
-  })
-  isAdmin: boolean;
-
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
-
-  @ManyToMany(() => Role)
-  @JoinTable({
-    name: 'user_roles',
-    joinColumn: { name: 'user_id' },
-    inverseJoinColumn: { name: 'role_id' },
-  })
-  roles: Role[];
 }
