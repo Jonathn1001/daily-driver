@@ -8,6 +8,9 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
+import { REDIS_CLIENT } from 'src/redis/redis.module';
+import { InMemoryOtpStore, OTP_STORE, RedisOtpStore } from './otp/otp.store';
+import type Redis from 'ioredis';
 
 @Module({
   imports: [
@@ -26,7 +29,16 @@ import { JwtStrategy } from './jwt.strategy';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    {
+      provide: OTP_STORE,
+      inject: [REDIS_CLIENT],
+      useFactory: (redis: Redis | null) =>
+        redis ? new RedisOtpStore(redis) : new InMemoryOtpStore(),
+    },
+  ],
   exports: [AuthService, JwtModule, PassportModule, JwtStrategy],
 })
 export class AuthModule {}

@@ -59,8 +59,12 @@ server. `main.ts` only configures CORS and listens.
 5. Route handler → Service → TypeORM entity/repository → PostgreSQL
 
 **Rate limits:** global 60/min. Overrides via `@Throttle` — login 5/min, send-otp 3/h,
-register 10/h, `POST /reviews` and `POST /reviews/:id/comments` 20/h. Storage is
-in-memory: single instance only.
+register 10/h, `POST /reviews` and `POST /reviews/:id/comments` 20/h.
+
+**Redis is optional.** With `REDIS_URL` set, the OTP store (`src/auth/otp/otp.store.ts`)
+and the throttler counters live in Redis — shared across replicas, surviving restarts.
+Without it both fall back to process-local implementations and the app logs a warning
+at boot. Local development and CI need no Redis.
 
 **Auth flow:** Client POSTs to `/auth/send-otp` → OTP email sent → POSTs to `/auth/register` with OTP → JWT issued. Login via `/auth/login` returns JWT.
 
@@ -83,6 +87,7 @@ string `'false'` truthy.
 | `DB_SSL` | `false` | Verified TLS to Postgres. **Managed Postgres (Aiven/Neon/Supabase) needs `true`.** |
 | `DB_SSL_CA` | unset | Path to a CA PEM, for self-signed servers. |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated browser origin allowlist. |
+| `REDIS_URL` | unset | Enables shared OTP + rate-limit state. Required for more than one instance. |
 
 Frontend: `VITE_API_BASE_URL` (default `http://localhost:3000`).
 

@@ -1,9 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   InternalServerErrorException,
-  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,12 +15,7 @@ import * as bcrypt from 'bcrypt';
 import { EmailService } from 'src/email/email.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
-
-interface OtpRecord {
-  otp: string;
-  expires: number;
-  attempts: number;
-}
+import { OTP_STORE, OtpStore } from './otp/otp.store';
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
@@ -43,25 +38,17 @@ function isUniqueViolation(error: unknown): boolean {
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
-  /**
-   * Process-local OTP store. Single-instance only — a second replica would not
-   * see these entries. Moves to Redis with a native TTL in the S3 slice.
-   */
-  private readonly otpStorage = new Map<string, OtpRecord>();
-
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
     private emailService: EmailService,
     private jwtService: JwtService,
+    // Redis-backed when REDIS_URL is set, process-local otherwise.
+    @Inject(OTP_STORE) private otpStore: OtpStore,
   ) {}
 
   // send otp
   async sendRegistrationOtp(email: string): Promise<void> {
-    this.purgeExpiredOtps();
-
     const existingUser = await this.userRepository.findOneBy({ email });
     if (existingUser) {
       throw new ConflictException('Email already in use.');
@@ -70,31 +57,17 @@ export class AuthService {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = Date.now() + OTP_TTL_MS;
 
-    this.otpStorage.set(email, { otp, expires, attempts: 0 });
+    await this.otpStore.save(email, { otp, expires, attempts: 0 });
 
     // The caller's message lives on the route's @ResponseMessage, so the
     // envelope carries it instead of burying it inside `data`.
     await this.emailService.sendUserVerification(email, otp);
   }
 
-  /**
-   * Drops expired entries so the map does not grow for every address that
-   * requested an OTP and never registered. Runs on write, not on a timer —
-   * an interval would keep the process alive.
-   */
-  private purgeExpiredOtps(): void {
-    const now = Date.now();
-    for (const [key, record] of this.otpStorage) {
-      if (record.expires < now) {
-        this.otpStorage.delete(key);
-      }
-    }
-  }
-
   async register(registerDto: RegisterDto): Promise<RegisterUserVo> {
     const { email, otp } = registerDto;
     // 0. Verify the OTP
-    const storedOtpData = this.otpStorage.get(email);
+    const storedOtpData = await this.otpStore.find(email);
     if (!storedOtpData) {
       throw new BadRequestException(
         'OTP not found or has expired. Please request a new one.',
@@ -102,7 +75,7 @@ export class AuthService {
     }
 
     if (storedOtpData.expires < Date.now()) {
-      this.otpStorage.delete(email);
+      await this.otpStore.remove(email);
       throw new BadRequestException(
         'OTP has expired. Please request a new one.',
       );
@@ -112,11 +85,15 @@ export class AuthService {
       storedOtpData.attempts += 1;
       if (storedOtpData.attempts >= OTP_MAX_ATTEMPTS) {
         // Burn the code so a guessing run cannot continue against it.
-        this.otpStorage.delete(email);
+        await this.otpStore.remove(email);
         throw new BadRequestException(
           'Too many invalid attempts. Please request a new OTP.',
         );
       }
+      // Persist the counter: `find` may have returned a copy (it does with
+      // Redis), and the record keeps its original expiry so rewriting cannot
+      // extend the window.
+      await this.otpStore.save(email, storedOtpData);
       // Generic message: it must not reveal how many guesses remain.
       throw new BadRequestException('Invalid OTP.');
     }
@@ -146,7 +123,7 @@ export class AuthService {
 
       // The OTP is single-use; it survives a failed save so the caller can
       // retry with a different username.
-      this.otpStorage.delete(email);
+      await this.otpStore.remove(email);
 
       // 5. reponse vo
       const userVo = new RegisterUserVo();
