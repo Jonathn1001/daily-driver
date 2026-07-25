@@ -4,6 +4,10 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CommentService } from './comment.service';
 import { Comment } from './entities/comment.entity';
 import { Review } from './entities/review.entity';
+import { User } from '../user/entities/user.entity';
+
+/** Only the id is read by the service under test. */
+const author = { id: 2 } as User;
 
 const mockCommentQb = {
   leftJoin: jest.fn().mockReturnThis(),
@@ -42,16 +46,16 @@ describe('CommentService', () => {
 
   it('create throws NotFound when the review is missing', async () => {
     mockReviewRepo.findOneBy.mockResolvedValue(null);
-    await expect(
-      service.create(1, { content: 'hi' }, { id: 2 } as any),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.create(1, { content: 'hi' }, author)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('create bumps commentsCount atomically', async () => {
     mockReviewRepo.findOneBy.mockResolvedValue({ id: 1 });
     mockCommentRepo.create.mockImplementation((d) => d);
     mockCommentRepo.save.mockResolvedValue({ id: 5 });
-    await service.create(1, { content: 'hi' }, { id: 2 } as any);
+    await service.create(1, { content: 'hi' }, author);
     expect(mockReviewRepo.increment).toHaveBeenCalledWith(
       { id: 1 },
       'commentsCount',
@@ -66,7 +70,7 @@ describe('CommentService', () => {
     mockCommentRepo.findOne.mockResolvedValue(reply);
     mockCommentRepo.create.mockImplementation((d) => d);
     mockCommentRepo.save.mockImplementation((d) => Promise.resolve(d));
-    await service.create(1, { content: 'x', parentId: 11 }, { id: 2 } as any);
+    await service.create(1, { content: 'x', parentId: 11 }, author);
     expect(mockCommentRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({ parent: root }),
     );
@@ -80,7 +84,7 @@ describe('CommentService', () => {
       parent: null,
     });
     await expect(
-      service.create(1, { content: 'x', parentId: 9 }, { id: 2 } as any),
+      service.create(1, { content: 'x', parentId: 9 }, author),
     ).rejects.toThrow(BadRequestException);
   });
 

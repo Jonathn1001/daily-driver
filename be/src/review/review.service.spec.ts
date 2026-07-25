@@ -4,6 +4,11 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ReviewService } from './review.service';
 import { Review } from './entities/review.entity';
 import { Category } from '../category/entities/category.entity';
+import { User } from '../user/entities/user.entity';
+import { CreateReviewDto } from './dto/create-review.dto';
+
+/** Only the id is read by the service under test. */
+const author = { id: 1 } as User;
 
 const mockQueryBuilder = {
   leftJoinAndSelect: jest.fn().mockReturnThis(),
@@ -76,13 +81,13 @@ describe('ReviewService', () => {
   it('create throws BadRequest when category does not exist', async () => {
     mockCategoryRepo.findOneBy.mockResolvedValue(null);
     await expect(
-      service.create({ categoryId: 5 } as any, { id: 1 } as any),
+      service.create({ categoryId: 5 } as CreateReviewDto, author),
     ).rejects.toThrow(BadRequestException);
   });
 
   it('create saves the review with author + category', async () => {
     const category = { id: 2, name: 'Keyboard' };
-    const user = { id: 1 };
+    const user = author;
     mockCategoryRepo.findOneBy.mockResolvedValue(category);
     mockReviewRepo.create.mockImplementation((d) => d);
     mockReviewRepo.save.mockImplementation((d) =>
@@ -97,7 +102,7 @@ describe('ReviewService', () => {
       purchaseDate: '01/01/2024',
       vendor: 'V',
     };
-    const result = await service.create(dto as any, user as any);
+    const result = await service.create(dto as CreateReviewDto, user);
     expect(mockReviewRepo.create).toHaveBeenCalledWith(
       expect.objectContaining({ user, category, title: 'T' }),
     );

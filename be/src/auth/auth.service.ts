@@ -25,6 +25,22 @@ interface OtpRecord {
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 
+/** Postgres `unique_violation`. TypeORM surfaces the driver code as-is. */
+const PG_UNIQUE_VIOLATION = '23505';
+
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const { code, driverError } = error as {
+    code?: unknown;
+    driverError?: { code?: unknown };
+  };
+  return (
+    code === PG_UNIQUE_VIOLATION || driverError?.code === PG_UNIQUE_VIOLATION
+  );
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -43,7 +59,7 @@ export class AuthService {
   ) {}
 
   // send otp
-  async sendRegistrationOtp(email: string): Promise<{ message: string }> {
+  async sendRegistrationOtp(email: string): Promise<void> {
     this.purgeExpiredOtps();
 
     const existingUser = await this.userRepository.findOneBy({ email });
@@ -56,9 +72,9 @@ export class AuthService {
 
     this.otpStorage.set(email, { otp, expires, attempts: 0 });
 
+    // The caller's message lives on the route's @ResponseMessage, so the
+    // envelope carries it instead of burying it inside `data`.
     await this.emailService.sendUserVerification(email, otp);
-
-    return { message: 'OTP has been sent to your email.' };
   }
 
   /**
@@ -141,8 +157,14 @@ export class AuthService {
       userVo.createdAt = savedUser.createdAt;
 
       return userVo;
-    } catch {
-      // Handler Error
+    } catch (error) {
+      // The pre-check above and this INSERT are not atomic — a concurrent
+      // registration can claim the username in between. The unique constraint
+      // is the real guard, so surface it as the 409 the caller expects instead
+      // of collapsing it into a 500.
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Username or email already exists.');
+      }
       throw new InternalServerErrorException(
         'An error occurred while creating the user.',
       );
