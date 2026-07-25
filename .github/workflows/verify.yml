@@ -1,0 +1,68 @@
+# Lint, type-check and test both apps. Called by CI (on pull requests and main)
+# and by CD (before anything is published), so the bar is defined once.
+name: Verify
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (be)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: be
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: be/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      # Coverage floors live in package.json; this is the gate that enforces them.
+      - name: Test
+        run: npm run test:cov
+
+  frontend:
+    name: Frontend (fe)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fe
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: fe/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # `tsc -b && vite build` — the type-check step here is what catches
+      # unused-import / dead-code breaks that `npm run dev` silently hides.
+      - name: Build
+        run: npm run build
+
+      # Coverage floors live in vite.config.ts; this is the gate that enforces them.
+      - name: Test
+        run: npm run test:cov
