@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './entities/category.entity';
@@ -13,15 +13,46 @@ const DEFAULT_CATEGORIES = [
   { name: 'Speaker', slug: 'speaker' },
 ];
 
+/** Postgres `undefined_table`. */
+const PG_UNDEFINED_TABLE = '42P01';
+
+function isMissingTable(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const { code, driverError } = error as {
+    code?: unknown;
+    driverError?: { code?: unknown };
+  };
+  return (
+    code === PG_UNDEFINED_TABLE || driverError?.code === PG_UNDEFINED_TABLE
+  );
+}
+
 @Injectable()
 export class CategoryService implements OnModuleInit {
+  private readonly logger = new Logger(CategoryService.name);
+
   constructor(
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
   ) {}
 
   async onModuleInit() {
-    await this.seed();
+    try {
+      await this.seed();
+    } catch (error) {
+      // Since DB_SYNCHRONIZE defaults to false, a fresh database has no schema
+      // until migrations run — and the API is often started first. Seeding is
+      // opportunistic, so a missing table is a warning, not a boot failure.
+      // Anything else still is.
+      if (!isMissingTable(error)) {
+        throw error;
+      }
+      this.logger.warn(
+        'Category table not found — skipping seed. Run `npm run migration:run`.',
+      );
+    }
   }
 
   private async seed(): Promise<void> {
