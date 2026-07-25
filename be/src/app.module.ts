@@ -10,8 +10,6 @@ import { toBool } from './config/env.util';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { User } from './user/entities/user.entity';
-import { Role } from './user/entities/role.entity';
-import { Permission } from './user/entities/permission.entity';
 import { AuthModule } from './auth/auth.module';
 import { CategoryModule } from './category/category.module';
 import { Category } from './category/entities/category.entity';
@@ -93,7 +91,7 @@ function buildDbSsl(
         synchronize: toBool(configService.get('DB_SYNCHRONIZE'), false),
         logging: toBool(configService.get('DB_LOGGING'), false),
         ssl: buildDbSsl(configService),
-        entities: [User, Role, Permission, Category, Review, Comment],
+        entities: [User, Category, Review, Comment],
         migrations: [],
         subscribers: [],
       }),

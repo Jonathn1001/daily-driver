@@ -64,8 +64,12 @@ in-memory: single instance only.
 
 **Auth flow:** Client POSTs to `/auth/send-otp` → OTP email sent → POSTs to `/auth/register` with OTP → JWT issued. Login via `/auth/login` returns JWT.
 
-**Database:** TypeORM with PostgreSQL. Entities: `User`, `Role`, `Permission` (RBAC),
-`Category`, `Review`, `Comment`.
+**Database:** TypeORM with PostgreSQL. Entities: `User`, `Category`, `Review`,
+`Comment`. There is no RBAC — authorization is "logged in or not" (`JwtAuthGuard`);
+the `Role`/`Permission` scaffolding was removed in favour of adding it back with real
+requirements when moderation lands. Existing databases keep the orphaned `role`,
+`permission`, `user_roles`, `role_permissions` tables and `users.is_admin` until a
+migration drops them (or until a dev run with `DB_SYNCHRONIZE=true`).
 
 **Config:** All secrets via `@nestjs/config` from `.env`. Key variables: `JWT_SECRET`,
 `DB_*`, `MAIL_*`. Booleans are parsed with `toBool` from `src/config/env.util.ts` —
