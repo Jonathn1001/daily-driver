@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import {
   BadRequestException,
   ConflictException,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
@@ -139,6 +140,36 @@ describe('AuthService', () => {
 
       await expect(service.register(registerDto(otp))).rejects.toThrow(
         ConflictException,
+      );
+    });
+
+    it('maps a unique-constraint violation to 409, not 500', async () => {
+      // The pre-check and the INSERT are not atomic: a concurrent registration
+      // can take the username between them, and the database is the one that
+      // catches it.
+      const otp = await issueOtp();
+      repository.findOne.mockResolvedValueOnce(null);
+      repository.save.mockRejectedValueOnce(
+        Object.assign(
+          new Error('duplicate key value violates unique constraint'),
+          {
+            code: '23505',
+          },
+        ),
+      );
+
+      await expect(service.register(registerDto(otp))).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('still reports an unexpected database failure as 500', async () => {
+      const otp = await issueOtp();
+      repository.findOne.mockResolvedValueOnce(null);
+      repository.save.mockRejectedValueOnce(new Error('connection reset'));
+
+      await expect(service.register(registerDto(otp))).rejects.toThrow(
+        InternalServerErrorException,
       );
     });
 

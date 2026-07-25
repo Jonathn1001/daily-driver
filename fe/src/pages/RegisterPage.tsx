@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import api from "../lib/api";
 import { getApiErrorMessage } from "../lib/http";
 import { Mail, User, Lock, KeyRound } from "lucide-react";
 
@@ -15,8 +15,6 @@ type StepTwoInputs = {
   password: string;
   otp: string;
 };
-
-const API_BASE_URL = "http://localhost:3000"; // URL backend: Sau này sẽ config lên server... ANH EM chờ!!
 
 export default function RegisterPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -44,7 +42,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     setApiError(null);
     try {
-      await axios.post(`${API_BASE_URL}/auth/send-otp`, { email: data.email });
+      await api.post("/auth/send-otp", { email: data.email });
       setEmailForStepTwo(data.email);
       setCurrentStep(2); // Chuyển sang bước 2
     } catch (error) {
@@ -66,7 +64,7 @@ export default function RegisterPage() {
     };
 
     try {
-      await axios.post(`${API_BASE_URL}/auth/register`, registrationData);
+      await api.post("/auth/register", registrationData);
       alert("Registration successful! Please log in.");
       navigate("/login");
     } catch (error) {

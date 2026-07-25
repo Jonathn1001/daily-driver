@@ -16,6 +16,7 @@ import { CreateReviewDto } from './dto/create-review.dto';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { ResponseMessage } from '../common/decorators/response-message.decorator';
 import { User } from '../user/entities/user.entity';
 
 @Controller('reviews')
@@ -39,6 +40,7 @@ export class ReviewController {
   @Post()
   @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @UseGuards(JwtAuthGuard)
+  @ResponseMessage('Review published.')
   create(@Body() dto: CreateReviewDto, @CurrentUser() user: User) {
     return this.reviewService.create(dto, user);
   }
@@ -51,6 +53,7 @@ export class ReviewController {
   @Post(':id/comments')
   @Throttle({ default: { limit: 20, ttl: 60 * 60 * 1000 } })
   @UseGuards(JwtAuthGuard)
+  @ResponseMessage('Comment posted.')
   addComment(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateCommentDto,

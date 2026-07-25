@@ -33,7 +33,7 @@ describe('CategoryService', () => {
 
   it('seed skips if categories already exist', async () => {
     mockRepo.find.mockResolvedValue([{ id: 1 }]);
-    await (service as any).seed();
+    await service.onModuleInit();
     expect(mockRepo.save).not.toHaveBeenCalled();
   });
 
@@ -41,7 +41,7 @@ describe('CategoryService', () => {
     mockRepo.find.mockResolvedValue([]);
     mockRepo.create.mockImplementation((d) => d);
     mockRepo.save.mockResolvedValue([]);
-    await (service as any).seed();
+    await service.onModuleInit();
     expect(mockRepo.save).toHaveBeenCalledTimes(1);
     expect(mockRepo.save).toHaveBeenCalledWith(
       expect.arrayContaining([

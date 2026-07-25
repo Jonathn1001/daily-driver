@@ -105,7 +105,8 @@ hit the real API; there is no mock data.
 ## Key Conventions
 
 - **Backend DTOs** use `class-validator` decorators for request validation; `class-transformer` for serialization.
-- **Response format** is standardized by `ResponseInterceptor` — success responses are `{ statusCode, status, message, data }`; the error filter adds `timestamp` and `path`.
+- **Response format** is standardized by `ResponseInterceptor` — success responses are `{ statusCode, status, message, data }`; the error filter adds `timestamp` and `path`. `message` defaults to `Request successful`; set a per-route one with `@ResponseMessage('…')` (`src/common/decorators/`) rather than returning a `message` field inside the payload.
+- **Backend TypeScript** runs full `strict` (with `strictPropertyInitialization` off, which TypeORM entity fields require). Don't reach for `any` — mocks in specs are typed via `as User` / `as CreateReviewDto` on a minimal literal.
 - **ESLint** is configured with `@typescript-eslint` for both apps. Backend also has Prettier with single quotes and trailing commas.
 - **Email templates** are Pug files in `be/src/templates/`.
 - **TypeScript paths** — backend uses `compilerOptions.paths` (check `tsconfig.json` if adding absolute imports).
